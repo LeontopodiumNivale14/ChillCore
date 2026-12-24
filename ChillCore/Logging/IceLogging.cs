@@ -1,14 +1,22 @@
-using ECommons.DalamudServices;
-using ECommons.GameHelpers;
-using ECommons.Logging;
-using ECommons.Throttlers;
+using ChillCore.GameHelpers;
+using ChillCore.Gui;
+using ChillCore.Services;
+using ChillCore.Throttlers;
 using System.Collections.Generic;
 using System.Diagnostics;
 
-namespace ChillCore.Utilities;
+namespace ChillCore.Logging;
 
-internal static class IceLogging
+// This exist for a couple of reasons
+// - It's a pita to look for my own logs for the plugin. Lot of filtering
+// - If another plugin is generating x500 logs a second, eventually my plugin logs will just get yeeted into the stratosphere and lost
+// - Allows for clumping up of duplicate messages, and what timespan they showed up in
+
+public static class IceLogging
 {
+    // Actual calls made to store the log messages
+    // uses both the system logs and the plugin logs that way both is recoreded
+    // also has the safety feature of only throwing it into the main logs if enabled (should make this a global bool but eh)
     private static string GetCallerPrefix()
     {
         var stackFrame = new StackFrame(3);
@@ -30,106 +38,114 @@ internal static class IceLogging
         }
         return string.Empty;
     }
-    private static string FormatMessage(string message, string prefix = null)
+    private static string FormatMessage(string message, string? prefix = null)
     {
         var callerPrefix = prefix ?? GetCallerPrefix();
         return $"{callerPrefix} {message}";
     }
-    public static void Verbose(string message, string prefix = null, bool debugOnly = false)
+    public static void Verbose(string message, string? prefix = null, bool debugOnly = false)
     {
-        var formattedMessage = FormatMessage(message, prefix);
-        PluginLog.Verbose(formattedMessage);
         LogSystem.Log(LogLevel.Verbose, message, prefix);
+        if (debugOnly)
+        {
+#if DEBUG
+            IceLog.Verbose(FormatMessage(message, prefix));
+#endif
+        }
+        else
+        {
+            IceLog.Verbose(FormatMessage(message, prefix));
+        }
     }
-    public static void Debug(string message, string prefix = null, bool debugOnly = false)
+    public static void Debug(string message, string? prefix = null, bool debugOnly = false)
     {
         LogSystem.Log(LogLevel.Debug, message, prefix);
         if (debugOnly)
         {
 #if DEBUG
             var formattedMessage = FormatMessage(message, prefix);
-            PluginLog.Debug(formattedMessage);
+            IceLog.Debug(formattedMessage);
 #endif
         }
         else
         {
             var formattedMessage = FormatMessage(message, prefix);
-            PluginLog.Debug(formattedMessage);
+            IceLog.Debug(formattedMessage);
         }
     }
-    public static void Info(string message, string prefix = null, bool debugOnly = false)
+    public static void Info(string message, string? prefix = null, bool debugOnly = false)
     {
         LogSystem.Log(LogLevel.Info, message, prefix);
         if (debugOnly)
         {
 #if DEBUG
             var formattedMessage = FormatMessage(message, prefix);
-            PluginLog.Information(formattedMessage);
+            IceLog.Information(formattedMessage);
 #endif
         }
         else
         {
             var formattedMessage = FormatMessage(message, prefix);
-            PluginLog.Information(formattedMessage);
+            IceLog.Information(formattedMessage);
         }
     }
-    public static void ChatInfo(string s, string prefix = null)
+    public static void ChatInfo(string s, string? prefix = null)
     {
         LogSystem.Log(LogLevel.Info, s, prefix);
         if (prefix == null)
         {
-            if (EzThrottler.Throttle($"Throttling chat message: {s}", 1000))
+            if (IceThrottler.Throttle($"Throttling chat message: {s}", 1000))
             {
                 Svc.Chat.Print(s);
-                PluginLog.Information(s);
+                IceLog.Information(s);
             }
         }
         else
         {
-            if (EzThrottler.Throttle($"Throttling chat message: {s}", 1000))
+            if (IceThrottler.Throttle($"Throttling chat message: {s}", 1000))
             {
                 Svc.Chat.Print($"{prefix} {s}");
-                PluginLog.Information($"{prefix} {s}");
+                IceLog.Information($"{prefix} {s}");
             }
         }
     }
-    public static void ChatError(string s, string prefix = null)
+    public static void ChatError(string s, string? prefix = null)
     {
         LogSystem.Log(LogLevel.Error, s, prefix);
         if (prefix == null)
         {
-            if (EzThrottler.Throttle($"Throttling chat message: {s}", 60000))
+            if (IceThrottler.Throttle($"Throttling chat message: {s}", 60000))
             {
-                ECommons.ChatMethods.ChatPrinter.Red($"{s}");
-                PluginLog.Error(s);
+                ChatPrinter.Red($"{s}");
+                IceLog.Error(s);
             }
         }
         else
         {
-            if (EzThrottler.Throttle($"Throttling chat message: {s}", 60000))
+            if (IceThrottler.Throttle($"Throttling chat message: {s}", 60000))
             {
-                ECommons.ChatMethods.ChatPrinter.Red($"{prefix} {s}");
-                PluginLog.Error($"{prefix} {s}");
+                ChatPrinter.Red($"{prefix} {s}");
+                IceLog.Error($"{prefix} {s}");
             }
         }
     }
-    public static void Warning(string message, string prefix = null)
+    public static void Warning(string message, string? prefix = null)
     {
         LogSystem.Log(LogLevel.Warning, message, prefix);
         var formattedMessage = FormatMessage(message, prefix);
-        PluginLog.Warning(formattedMessage);
+        IceLog.Warning(formattedMessage);
     }
-    public static void Error(string message, string prefix = null)
+    public static void Error(string message, string? prefix = null)
     {
         LogSystem.Log(LogLevel.Error, message, prefix);
         var formattedMessage = FormatMessage(message, prefix);
-        PluginLog.Error(formattedMessage);
+        IceLog.Error(formattedMessage);
     }
-    public static void Fatal(string message, string prefix = null)
+    public static void Fatal(string message, string? prefix = null)
     {
-        LogSystem.Log(LogLevel.Verbose, message, prefix);
+        LogSystem.Log(LogLevel.Error, message, prefix);
         var formattedMessage = FormatMessage(message, prefix);
-        PluginLog.Fatal(formattedMessage);
+        IceLog.Fatal(formattedMessage);
     }
 
     public enum LogLevel

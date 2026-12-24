@@ -1,8 +1,6 @@
 /*
- * This file is used to import all the necessary namespaces and classes that are used in the plugin.
- * This file is then imported in ALL the files in the plugin.
- *
- * you never have to worry about importing the same namespaces in every file. Especially usefull für utility classes.
+ * Global usings shared by every file in ChillCore.
+ * These only apply inside this project; consuming plugins add their own global usings.
  */
 
 global using Dalamud.Plugin;
@@ -15,9 +13,3 @@ global using Dalamud.Game.ClientState.Conditions;
 global using System;
 global using System.Linq;
 global using System.Numerics;
-
-// Ecommons
-// global using ECommons;
-// global using ECommons.DalamudServices;
-// global using ECommons.ImGuiMethods;
-// global using static ECommons.GenericHelpers;

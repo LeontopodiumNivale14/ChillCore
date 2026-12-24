@@ -3,9 +3,9 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace ChillCore.Gui.IceGui;
+namespace ChillCore.Gui;
 
-internal partial class ImGui_Ice
+public static partial class IceGui
 {
     // Typically I JUST need the icon + string in the sameline,
     // so this works for me to throw the text -> Icon

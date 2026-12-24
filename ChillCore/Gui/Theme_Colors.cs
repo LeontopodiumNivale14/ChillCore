@@ -1,7 +1,13 @@
 namespace ChillCore.Gui;
 
-internal static class Theme_Colors
+public static class Theme_Colors
 {
+    /// <summary>
+    /// Whether helpers that support it should draw with the ice palette instead of the default ImGui style.
+    /// Set this from the plugin's config (e.g. every frame or when the setting changes).
+    /// </summary>
+    public static bool UseIceTheme { get; set; } = true;
+
     // ---- Base palette ----
     public static readonly Vector4 IceBlue = new Vector4(0.7f, 0.85f, 1.0f, 1.0f);
     public static readonly Vector4 DarkIceBlue = new Vector4(0.3f, 0.5f, 0.7f, 1.0f);
@@ -59,4 +65,33 @@ internal static class Theme_Colors
     public static readonly Vector4 ChildBg = WithAlpha(DarkSlate, 0.7f);
     public static readonly Vector4 PopupBg = WithAlpha(DarkSlate, 1.0f);
     public static readonly Vector4 PopupBorder = WithAlpha(DarkIceBlue, 0.9f);
+
+    // ---- Themed text helpers ----
+
+    /// <summary>Full-width filled header bar with centered text.</summary>
+    public static void CustomHeader(string text, float width, float height = 30f)
+    {
+        var cursorPos = ImGui.GetCursorPos();
+        var drawList = ImGui.GetWindowDrawList();
+        var screenPos = ImGui.GetCursorScreenPos();
+        var headerColor = UseIceTheme ? ImGui.GetColorU32(DeepIceBlue) : ImGui.GetColorU32(ImGuiCol.Header);
+
+        drawList.AddRectFilled(screenPos, new Vector2(screenPos.X + width, screenPos.Y + height), headerColor);
+
+        var textSize = ImGui.CalcTextSize(text);
+        var textPos = new Vector2(screenPos.X + (width - textSize.X) / 2f, screenPos.Y + (height - textSize.Y) / 2f);
+        var textColor = UseIceTheme ? ImGui.GetColorU32(FrostWhite) : ImGui.GetColorU32(ImGuiCol.Text);
+        drawList.AddText(textPos, textColor, text);
+
+        // Move cursor past the header and reserve horizontal space
+        ImGui.SetCursorPos(new Vector2(cursorPos.X, cursorPos.Y + height));
+        ImGui.Dummy(new Vector2(width, 0));
+    }
+
+    /// <summary>Text in the accent colour when the ice theme is on, normal text colour otherwise.</summary>
+    public static void HeaderText(string text)
+    {
+        var color = UseIceTheme ? IceBlue : ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
+        IceGui.Text(color, text);
+    }
 }

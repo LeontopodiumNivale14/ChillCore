@@ -38,10 +38,10 @@ public class ColumnBool<TRow> : ColumnFlags<BoolValues, TRow>
     public override void DrawColumn(TRow row)
     {
         var value = ToBool(row);
-        var color = value ? EColor.Green : EColor.Red;
+        var color = value ? IceColor.Green : IceColor.Red;
         string text = value ? "1" : "0";
 
-        ImGuiEx.Text(color, text);
+        IceGui.Text(color, text);
     }
 
     public override int Compare(TRow a, TRow b)

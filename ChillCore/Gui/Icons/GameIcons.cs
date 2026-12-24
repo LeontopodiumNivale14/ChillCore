@@ -1,8 +1,6 @@
-using ChillCore.Gui.IceGui;
 using Dalamud.Interface.Textures;
 using Dalamud.Interface.Textures.TextureWraps;
 using Dalamud.Interface.Utility.Raii;
-using ECommons;
 
 namespace ChillCore.Gui;
 
@@ -27,7 +25,7 @@ public static partial class GameIcons
     public static void DrawInlineOrIcon(uint? iconId, FontAwesomeIcon fallback, Vector4? fallbackColor = null, bool grey = false)
     {
         if (iconId is { } id && DrawInline(id, grey: grey)) return;
-        ImGui_Ice.Icon(fallback, fallbackColor ?? ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
+        IceGui.Icon(fallback, fallbackColor ?? ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
     }
 
     public static bool Draw(uint iconId, float size, bool grey = false) => Draw(new GameIconLookup(iconId), new Vector2(size), grey);

@@ -18,7 +18,6 @@ public static class Table
 
 public partial class Table<T> : IDisposable
 {
-    protected readonly TextService _textService;
     protected List<T> _rows = [];
     protected List<T>? _filteredRows;
     protected bool _closePopupNextFrame;
@@ -82,6 +81,16 @@ public partial class Table<T> : IDisposable
         DrawTableInternal();
     }
 
+    // Override to change cell padding for this table (null = style default).
+    protected virtual Vector2? GetCellPadding() => null;
+
+    // Override to give a table a fixed outer size (e.g. inside an auto-sizing popup).
+    // With ScrollY the outer size is the scroll viewport. Without it, the Y value is a
+    // *minimum* height, so passing the full available region forces the table to fill
+    // the parent and makes the parent show a scrollbar. Zero = size to content.
+    protected virtual Vector2 GetOuterSize()
+        => Flags.HasFlag(ImGuiTableFlags.ScrollY) ? ImGui.GetContentRegionAvail() : Vector2.Zero;
+
     public virtual float CalculateLineHeight()
     {
         // Matches a plain-text row: text height + top/bottom cell padding.
@@ -128,14 +137,10 @@ public partial class Table<T> : IDisposable
         if (Columns.Count == 0)
             return;
 
-        // With ScrollY the outer size is the scroll viewport. Without it, the Y value is a
-        // *minimum* height, so passing the full available region forces the table to fill
-        // the parent and makes the parent show a scrollbar. Zero = size to content.
-        var outerSize = Flags.HasFlag(ImGuiTableFlags.ScrollY)
-            ? ImGui.GetContentRegionAvail()
-            : Vector2.Zero;
+        var cellPadding = GetCellPadding();
+        using var padding = ImRaii.PushStyle(ImGuiStyleVar.CellPadding, cellPadding ?? Vector2.Zero, cellPadding.HasValue);
 
-        using var table = ImRaii.Table("Table", Columns.Count, Flags, outerSize);
+        using var table = ImRaii.Table("Table", Columns.Count, Flags, GetOuterSize());
         if (!table)
             return;
 

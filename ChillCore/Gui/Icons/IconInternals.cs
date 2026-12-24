@@ -1,8 +1,8 @@
 using Dalamud.Game;
 using Dalamud.Interface.Textures;
 using Dalamud.Interface.Textures.TextureWraps;
-using ECommons.DalamudServices;
-using ECommons.Logging;
+using ChillCore.Services;
+using ChillCore.Logging;
 using Lumina.Data.Files;
 using System.Collections.Concurrent;
 using System.IO;
@@ -27,11 +27,11 @@ public static partial class GameIcons
             if (TryGetTexFile(lookup, out var file) && file.Header.Width > 0 && file.Header.Height > 0)
                 texture = Resample(file, lookup.IconId, width, height, grey);
             else
-                PluginLog.Warning($"[GameIcons] Could not find icon {lookup.IconId}");
+                IceLog.Warning($"[GameIcons] Could not find icon {lookup.IconId}");
         }
         catch (Exception e)
         {
-            PluginLog.Warning($"[GameIcons] Could not resample icon {lookup.IconId} to {width}x{height}:\n{e}");
+            IceLog.Warning($"[GameIcons] Could not resample icon {lookup.IconId} to {width}x{height}:\n{e}");
         }
 
         Cache[key] = texture;
@@ -43,7 +43,7 @@ public static partial class GameIcons
         var bitmap = ResizeBgra(file.ImageData, file.Header.Width, file.Header.Height, width, height, grey);
 
         var suffix = grey ? " (grey)" : "";
-        return Svc.Texture.CreateFromRaw(RawImageSpecification.Bgra32(width, height), bitmap, $"ECommons.GameIcons {iconId}@{width}x{height}{suffix}");
+        return Svc.Texture.CreateFromRaw(RawImageSpecification.Bgra32(width, height), bitmap, $"ChillCore.GameIcons {iconId}@{width}x{height}{suffix}");
     }
 
     /// <summary>
@@ -200,7 +200,7 @@ public static partial class GameIcons
         return LanczosLobes * Math.Sin(px) * Math.Sin(px / LanczosLobes) / (px * px);
     }
 
-    private static bool TryGetTexFile(GameIconLookup lookup, out TexFile? file)
+    private static bool TryGetTexFile(GameIconLookup lookup, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out TexFile? file)
     {
         file = null;
         if (!Svc.Texture.TryGetIconPath(lookup, out var path)) return false;
