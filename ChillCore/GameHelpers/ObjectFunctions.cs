@@ -8,9 +8,9 @@ using CSEventObject = FFXIVClientStructs.FFXIV.Client.Game.Object.EventObject;
 namespace ChillCore.GameHelpers;
 
 // Ported subset of ECommons' ObjectFunctions (MIT, NightmareXIV).
-// Nameplate color sig is resolved lazily on first use, so no Init module is needed.
+// Only looks for the nameplate color sig the first time it's used, so you don't need to do anything special in Init for it
 
-/// <summary>Nameplate color kinds, same values as ECommons.</summary>
+/// <summary>All the kinds of nameplate colors. Same values that ECommons has</summary>
 public enum NameplateKind
 {
     PlayerCharacterSelf = 1,
@@ -44,20 +44,20 @@ public static unsafe class ObjectFunctions
     public static CSGameObject* Struct(this IGameObject o) => (CSGameObject*)o.Address;
     public static CSEventObject* Struct(this IEventObj o) => (CSEventObject*)o.Address;
 
-    /// <summary>Raw nameplate color value from the game. See <see cref="NameplateKind"/>.</summary>
+    /// <summary>The raw nameplate color from the game. Check <see cref="NameplateKind"/> for what they are</summary>
     public static NameplateKind GetNameplateKind(this IGameObject o)
     {
         GetNameplateColorNative ??= IceDelegate.Get<GetNameplateColorDelegate>(GetNameplateColorSig);
         return (NameplateKind)GetNameplateColorNative(o.Address);
     }
 
-    /// <summary>Whether the object can be attacked (yellow/red/orange/purple nameplate, or enemy in PvP).</summary>
+    /// <summary>If you can attack it or not (yellow/red/orange/purple nameplate, or an enemy in PvP)</summary>
     public static bool IsHostile(this IGameObject o)
         => o.GetNameplateKind() is NameplateKind.EnemyMalestromPVPPC or NameplateKind.EnemyAdderPVPPC or NameplateKind.EnemyFlamesPVPPC
             or NameplateKind.HostileNotEngaged or NameplateKind.HostileEngagedSelfDamaged
             or NameplateKind.HostileEngagedOther or NameplateKind.HostileEngagedSelfUndamaged;
 
-    /// <summary>Number of hostile objects within <paramref name="radius"/> of <paramref name="point"/>.</summary>
+    /// <summary>How many hostile things are within <paramref name="radius"/> of <paramref name="point"/></summary>
     public static int GetAttackableEnemyCountAroundPoint(Vector3 point, float radius)
         => Svc.Objects.Count(o => o is IBattleNpc && o.IsTargetable && Vector3.Distance(point, o.Position) <= radius && o.IsHostile());
 }

@@ -2,7 +2,7 @@ using ChillCore.Services;
 
 namespace ChillCore.Logging;
 
-/// <summary>Thin wrapper over <see cref="IPluginLog"/></summary>
+/// <summary>Just a shorter way to get to <see cref="IPluginLog"/></summary>
 public static class IceLog
 {
     public static void Verbose(string s) => Svc.Log.Verbose(s);

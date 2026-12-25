@@ -17,9 +17,9 @@ public partial class AddonMaster
         public SelectYesno(nint addon) : base(addon) { }
         public SelectYesno(void* addon) : base(addon) { }
 
-        /// <summary>Don't click the button if it's a hold button.</summary>
+        /// <summary>If it's a button you need to hold, then don't click it</summary>
         public bool RespectHoldButtons { get; set; } = false;
-        /// <summary>Don't force-enable the Yes button if it's disabled.</summary>
+        /// <summary>If the Yes button is disabled, then don't force it to be enabled</summary>
         public bool RespectDisabledButtons { get; set; } = false;
 
         public SeString SeString => GenericHelpers.ReadSeString(&Addon->PromptText->NodeText);
@@ -42,7 +42,7 @@ public partial class AddonMaster
             ClickButtonIfEnabled(Addon->YesButton, RespectHoldButtons);
         }
 
-        /// <summary>Always the second button. In a 3-button prompt this may be something else (like "Wait").</summary>
+        /// <summary>This is ALWAYS the second button. So if there's 3 of them, this might be something else (like "Wait")</summary>
         public void No() => ClickButtonIfEnabled(Addon->NoButton, RespectHoldButtons);
         public void Third() => ClickButtonIfEnabled(ThirdButton, RespectHoldButtons);
     }
@@ -131,7 +131,7 @@ public partial class AddonMaster
 
         public override string AddonDescription { get; } = "Subtitle box";
 
-        /// <summary>Advances the dialogue, same as clicking the box.</summary>
+        /// <summary>Moves the dialogue along, same as if you clicked on the box</summary>
         public void Click()
         {
             var evt = stackalloc AtkEvent[1] { CreateAtkEvent(132) };

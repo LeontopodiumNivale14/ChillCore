@@ -6,13 +6,13 @@ namespace ChillCore.Automation;
 
 // Ported from ECommons' NeoTaskManager (MIT, NightmareXIV).
 //
-// A queue of small functions run one per framework tick until each says it's done.
+// It's a queue of small functions. Runs one every framework tick, and doesn't move on until that one says it's done
 //   var tm = new TaskManager(new(timeLimitMS: 60000, showDebug: true));
-//   tm.Enqueue(() => TargetNpc());               // bool: true = done, false = retry next tick
+//   tm.Enqueue(() => TargetNpc());               // true = done, false = try again next tick
 //   tm.EnqueueDelay(500);
-//   tm.Enqueue(() => Interact(), "Interact");     // named, shows up in debug logs
-//   tm.Abort();                                   // clear everything
-// All managers are disposed by ChillCoreMain.Dispose().
+//   tm.Enqueue(() => Interact(), "Interact");     // gave it a name, so it shows up in the debug logs
+//   tm.Abort();                                   // clears out everything
+// You don't need to clean these up yourself, ChillCoreMain.Dispose() gets all of them
 
 public partial class TaskManager : IDisposable
 {
@@ -23,31 +23,31 @@ public partial class TaskManager : IDisposable
             x.Dispose();
     }
 
-    /// <summary>Settings every task falls back on. Never contains nulls.</summary>
+    /// <summary>What every task falls back on if it doesn't have its own settings. Never has any nulls in it</summary>
     public readonly TaskManagerConfiguration DefaultConfiguration;
 
-    /// <summary>Most tasks seen at once since the queue was last empty. Used for <see cref="Progress"/>.</summary>
+    /// <summary>The most tasks there's been at once since the queue was last empty. Mainly used for <see cref="Progress"/></summary>
     public int MaxTasks { get; private set; } = 0;
     public int NumQueuedTasks => Tasks.Count + (CurrentTask == null ? 0 : 1);
     public float Progress => MaxTasks == 0 ? 0 : (MaxTasks - NumQueuedTasks) / (float)MaxTasks;
 
-    /// <summary>True while anything is queued or running.</summary>
+    /// <summary>True if there's anything running or still in the queue</summary>
     public bool IsBusy => Tasks.Count != 0 || CurrentTask != null;
 
-    /// <summary>Queued tasks. Only modify from the framework thread.</summary>
+    /// <summary>Everything that's still in the queue. ONLY change this from the framework thread</summary>
     public List<TaskManagerTask> Tasks { get; init; } = [];
 
-    /// <summary>The task currently being executed.</summary>
+    /// <summary>The task that's running right now</summary>
     public TaskManagerTask? CurrentTask { get; private set; } = null;
 
-    /// <summary>Milliseconds left before the current task times out. Setting it extends/shortens the deadline.</summary>
+    /// <summary>How many ms are left before the current task times out. You can set this to give it more/less time</summary>
     public long RemainingTimeMS
     {
         get => AbortAt - Environment.TickCount64;
         set => AbortAt = Environment.TickCount64 + value;
     }
 
-    /// <summary>Debug mode: tasks only advance when you call <see cref="Step"/>.</summary>
+    /// <summary>For debugging. Tasks only move forward when you call <see cref="Step"/></summary>
     public bool StepMode
     {
         get => stepMode;
@@ -87,7 +87,7 @@ public partial class TaskManager : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    /// <summary>Clears the whole queue immediately.</summary>
+    /// <summary>Clears out the entire queue, right now</summary>
     public void Abort()
     {
         Tasks.Clear();
@@ -96,7 +96,7 @@ public partial class TaskManager : IDisposable
         Stack.Clear();
     }
 
-    /// <summary>Drops just the running task; the queue continues.</summary>
+    /// <summary>Only gets rid of the task that's running, the rest of the queue keeps going</summary>
     public void AbortCurrent() => CurrentTask = null;
 
     public void Step()
@@ -228,7 +228,7 @@ public partial class TaskManager : IDisposable
         cfg?.FireCompanionAction(task);
     }
 
-    /// <summary>If the task has a DiscardGuid, drop only tasks sharing it; otherwise abort everything.</summary>
+    /// <summary>If the task has a DiscardGuid, then only the tasks with that same one get dropped. Otherwise it just clears everything</summary>
     private void AbortByGuidOrAll(TaskManagerTask task, bool silent)
     {
         var guid = task.Configuration?.DiscardGuid;

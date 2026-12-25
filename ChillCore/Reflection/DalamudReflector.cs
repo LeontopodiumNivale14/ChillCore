@@ -10,11 +10,11 @@ using System.Threading.Tasks;
 namespace ChillCore.Reflection;
 
 // Ported subset of ECommons' DalamudReflector (MIT, NightmareXIV).
-// Reaches into Dalamud internals with reflection. These can break when Dalamud updates,
-// so everything here fails soft (logs + returns false/null) instead of throwing.
+// This uses reflection to get to the internal Dalamud stuff, so it CAN break whenever Dalamud updates
+// If it does, it just logs it + returns false/null instead of throwing
 //
-// Common uses:
-//   DalamudReflector.TryGetDalamudPlugin("Artisan", out var artisan)  // is it loaded? (cached)
+// What you'll mostly use this for:
+//   DalamudReflector.TryGetDalamudPlugin("Artisan", out var artisan)  // is it loaded? (this gets cached)
 //   if (!DalamudReflector.HasRepo(url)) { DalamudReflector.AddRepo(url, true); DalamudReflector.SaveDalamudConfig(); }
 //   await DalamudReflector.AddPlugin(url, "InternalName");
 
@@ -31,7 +31,7 @@ public static class DalamudReflector
     #region Services
     private static Assembly DalamudAssembly => Svc.PluginInterface.GetType().Assembly;
 
-    /// <summary>Gets an internal Dalamud service, e.g. "Dalamud.Plugin.Internal.PluginManager".</summary>
+    /// <summary>Gets one of Dalamud's internal services, ex: "Dalamud.Plugin.Internal.PluginManager"</summary>
     public static object GetService(string serviceFullName)
     {
         return DalamudAssembly
@@ -46,21 +46,21 @@ public static class DalamudReflector
     #endregion
 
     #region Plugins
-    /// <summary>Runs <paramref name="actions"/> whenever the installed/loaded plugin list changes. Starts monitoring.</summary>
+    /// <summary>Runs <paramref name="actions"/> whenever a plugin is installed/loaded/removed. Also starts watching for it</summary>
     public static void RegisterOnInstalledPluginsChangedEvents(params Action[] actions)
     {
         StartMonitoring();
         OnPluginsChangedActions.AddRange(actions);
     }
 
-    /// <summary>True if a plugin with this internal name is installed and loaded (uses the public API, no reflection).</summary>
+    /// <summary>True if the plugin is installed AND loaded. Goes by the internal name (this one uses the public api, so no reflection)</summary>
     public static bool HasPlugin(string internalName)
         => Svc.PluginInterface.InstalledPlugins.Any(x => x.InternalName == internalName && x.IsLoaded);
 
     public static bool TryGetDalamudPlugin(string internalName, out object? instance, bool suppressErrors = false, bool ignoreCache = false)
         => TryGetDalamudPlugin(internalName, out instance, out _, suppressErrors, ignoreCache);
 
-    /// <summary>Gets another plugin's main class instance (and its load context). Cached until the plugin list changes.</summary>
+    /// <summary>Gets the main class of another plugin (and its load context). Stays cached until the plugin list changes</summary>
     public static bool TryGetDalamudPlugin(string internalName, out object? instance, out AssemblyLoadContext? context, bool suppressErrors = false, bool ignoreCache = false)
     {
         if (!ignoreCache)
@@ -128,7 +128,7 @@ public static class DalamudReflector
     #endregion
 
     #region Repos / Installing
-    /// <summary>True if this custom repo URL is in Dalamud's settings.</summary>
+    /// <summary>True if this repo is already in the person's Dalamud settings</summary>
     public static bool HasRepo(string repoURL)
     {
         try
@@ -145,7 +145,7 @@ public static class DalamudReflector
         return false;
     }
 
-    /// <summary>Adds a custom repo to Dalamud's settings if it isn't there. Call <see cref="SaveDalamudConfig"/> after.</summary>
+    /// <summary>Adds the repo to the Dalamud settings if it's not there. Make sure to call <see cref="SaveDalamudConfig"/> after</summary>
     public static void AddRepo(string repoURL, bool enabled)
     {
         if (HasRepo(repoURL)) return;
@@ -159,7 +159,7 @@ public static class DalamudReflector
     private static bool IsSameRepoUrl(string? a, string? b)
         => string.Equals(a?.Trim().TrimEnd('/'), b?.Trim().TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Downloads a repo's plugin list (RemotePluginManifest objects). Null on failure.</summary>
+    /// <summary>Downloads the list of plugins from a repo (these are RemotePluginManifest). Null if it didn't work</summary>
     public static async Task<List<object>?> GetPluginMaster(string masterURL)
     {
         try
@@ -178,7 +178,7 @@ public static class DalamudReflector
     }
 
     /// <summary>
-    /// Installs a plugin from a repo (adding the repo if needed). Returns whether it ended up loaded.
+    /// Installs a plugin from a repo (and adds the repo if they don't have it). Returns if it actually ended up loaded or not
     /// </summary>
     public static async Task<bool> AddPlugin(string masterURL, string pluginInternalName)
     {
@@ -195,7 +195,7 @@ public static class DalamudReflector
             var pm = GetPluginManager();
             if (!HasRepo(masterURL))
                 AddRepo(masterURL, true);
-            ReloadPluginMasters(); // otherwise it shows up as orphaned
+            ReloadPluginMasters(); // otherwise it shows up as orphaned in the installer
 
             var install = pm.Call<Task>("InstallPluginAsync", manifest, false, PluginLoadReason.Installer);
             await install;
@@ -210,14 +210,14 @@ public static class DalamudReflector
         return false;
     }
 
-    /// <summary>Re-reads repos from config (same as reopening the plugin installer).</summary>
+    /// <summary>Reads all the repos again (same as closing + opening the plugin installer)</summary>
     public static void ReloadPluginMasters()
     {
         var mgr = GetPluginManager();
         mgr.GetType().GetMethod("SetPluginReposFromConfigAsync", BindingFlags.Instance | BindingFlags.Public)?.Invoke(mgr, [true]);
     }
 
-    /// <summary>Queues a save of Dalamud's own configuration (needed after <see cref="AddRepo"/>).</summary>
+    /// <summary>Tells Dalamud to save its own config (need to do this after <see cref="AddRepo"/>)</summary>
     public static void SaveDalamudConfig()
     {
         var conf = GetDalamudConfiguration();

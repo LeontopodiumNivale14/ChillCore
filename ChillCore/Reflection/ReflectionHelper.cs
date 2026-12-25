@@ -8,7 +8,7 @@ public static class ReflectionHelper
 {
     public const BindingFlags AllFlags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
-    /// <summary>Gets a field or property (searching base types too). Null if not found.</summary>
+    /// <summary>Gets a field or property (checks the base types too). Null if it can't find it</summary>
     public static object? GetFoP(this object? obj, string name)
     {
         if (obj == null) return null;
@@ -22,7 +22,7 @@ public static class ReflectionHelper
 
     public static T? GetFoP<T>(this object? obj, string name) => (T?)GetFoP(obj, name);
 
-    /// <summary>Sets a field or property (searching base types too). Throws if not found.</summary>
+    /// <summary>Sets a field or property (checks the base types too). Throws if it can't find it</summary>
     public static void SetFoP(this object obj, string name, object? value)
     {
         for (var type = obj.GetType(); type != null; type = type.BaseType)
@@ -34,8 +34,8 @@ public static class ReflectionHelper
     }
 
     /// <summary>
-    /// Calls an instance method by name. Picks the first overload that can take <paramref name="args"/>,
-    /// filling any trailing optional parameters with their defaults.
+    /// Calls a method by its name. Uses the first one that can take <paramref name="args"/>, <br></br>
+    /// and if there's any optional ones left at the end it just fills in the defaults
     /// </summary>
     public static object? Call(this object obj, string name, params object?[] args)
     {

@@ -6,12 +6,12 @@ using System.Text;
 namespace ChillCore.Automation;
 
 // Ported from ECommons (MIT, NightmareXIV).
-// Sends text through the chat box as if you'd typed it. Mainly used for game commands like /automove.
+// Sends things through the chat box like you typed it yourself. Mainly used for game commands like /automove
 
 public static unsafe class Chat
 {
     /// <summary>
-    /// Sends raw bytes to the chat box. <b>No validation, this can send anything to the server.</b>
+    /// Sends the raw bytes to the chat box. <b>This does NOT check anything, so it can send whatever to the server. Be careful with it</b>
     /// </summary>
     public static void SendMessageUnsafe(byte[] message)
     {
@@ -23,7 +23,7 @@ public static unsafe class Chat
     }
 
     /// <summary>
-    /// Sends a message to the chat box. Throws if it's empty, over 500 bytes, or contains characters the client wouldn't allow.
+    /// Sends a message to the chat box. Throws if it's empty, over 500 bytes, or has characters in it that the game wouldn't allow
     /// </summary>
     public static void SendMessage(string message)
     {
@@ -38,7 +38,7 @@ public static unsafe class Chat
         SendMessageUnsafe(bytes);
     }
 
-    /// <summary>Strips anything the chat box wouldn't accept.</summary>
+    /// <summary>Gets rid of anything that the chat box wouldn't take</summary>
     public static string SanitiseText(string text)
     {
         var uText = Utf8String.FromString(text);
@@ -48,7 +48,7 @@ public static unsafe class Chat
         return sanitised;
     }
 
-    /// <summary>Runs a slash command (game or plugin) as if typed into chat.</summary>
+    /// <summary>Runs a slash command (game or plugin), just like if you typed it in chat</summary>
     public static void ExecuteCommand(string message)
     {
         if (!message.StartsWith('/'))

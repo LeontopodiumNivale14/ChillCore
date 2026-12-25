@@ -3,7 +3,7 @@ using Dalamud.Interface.ImGuiNotification;
 
 namespace ChillCore.Gui;
 
-/// <summary>Dalamud toast notifications titled with the plugin's name.</summary>
+/// <summary>The little Dalamud popups in the corner, with your plugin's name as the title</summary>
 public static class Notify
 {
     public static void Success(string s) => Add(s, NotificationType.Success);
@@ -14,7 +14,7 @@ public static class Notify
 
     private static void Add(string content, NotificationType type)
     {
-        // Run on the framework thread: safe to call from tasks/IPC callbacks too.
+        // Throwing this on the framework thread, that way you can call it from tasks/IPC and it's fine
         Svc.Framework.RunOnFrameworkThread(() =>
             Svc.NotificationManager.AddNotification(new Notification
             {

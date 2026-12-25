@@ -37,11 +37,11 @@ public partial class AddonMaster
         public AtkComponentRadioButton* AlchemistButton => Radio(21);
         public AtkComponentRadioButton* CulinarianButton => Radio(22);
 
-        // Stb+ category buttons (no battle leves past here)
+        // Stb+ buttons. They stopped making battle leves here
         public AtkComponentRadioButton* FieldCraftButton => Radio(12);
         public AtkComponentRadioButton* TradeCraftButton => Radio(13);
 
-        // ARR-HW boards: these 3 exist only when battlecraft is an option, otherwise the two above are used
+        // ARR -> HW boards. These 3 only exist IF battlecraft is an option, otherwise it's using the 2 above
         public AtkComponentRadioButton* TradeCraft_Button => Radio(11);
         public AtkComponentRadioButton* FieldCraft_Button => Radio(10);
         public AtkComponentRadioButton* Battlecraft_Button => Radio(9);
@@ -49,8 +49,8 @@ public partial class AddonMaster
         private AtkComponentRadioButton* Radio(uint nodeId) => Addon->GetComponentNodeById(nodeId)->GetAsAtkComponentRadioButton();
 
         /// <summary>
-        /// Clicks the category tab, then the job tab for <paramref name="job"/>.
-        /// Call repeatedly (e.g. as a task); returns true once both are selected.
+        /// Clicks on the category tab, then on the job tab for <paramref name="job"/> <br></br>
+        /// Need to keep calling this (so like in a task), it returns true once both of them are selected
         /// </summary>
         public bool SelectJob(Job job, uint level)
         {
@@ -84,7 +84,7 @@ public partial class AddonMaster
             return true;
         }
 
-        /// <summary>Returns true if already selected; otherwise clicks it (throttled) and returns false.</summary>
+        /// <summary>True if it's already selected. Otherwise it clicks it (throttled) and returns false</summary>
         private bool SelectRadio(AtkComponentRadioButton* button, string throttleName)
         {
             if (button->IsSelected)

@@ -9,20 +9,20 @@ using System.Threading.Tasks;
 
 namespace ChillCore.Configuration;
 
-// Ported from ECommons (MIT, NightmareXIV). Same file name (DefaultConfig.json) and format,
-// so existing ECommons configs load as-is.
+// Ported from ECommons (MIT, NightmareXIV)
+// Uses the same file name (DefaultConfig.json) + format, so if you already have a config from ECommons then it just loads
 //
-// Usage:
-//   IceConfig.Migrate<Config>();       // optional, only if moving from Dalamud's built-in IPluginConfiguration file
-//   C = IceConfig.Init<Config>();      // load (or create) DefaultConfig.json
-//   IceConfig.Save();                  // write it back
+// How to use it:
+//   IceConfig.Migrate<Config>();       // optional, only need this if you're moving over from Dalamud's IPluginConfiguration
+//   C = IceConfig.Init<Config>();      // loads DefaultConfig.json (or makes it)
+//   IceConfig.Save();                  // saves it
 //
-// Why over Dalamud's config:
-//  - No type names in the json, so you can change field types if the data still deserializes (list -> array, etc.)
-//  - Writes to a .new file first, then swaps, so a crash mid-save doesn't wipe your config
-//  - Collections get replaced on load instead of having defaults + saved values merged together
+// Why use this over Dalamud's config:
+//  - Doesn't put type names in the json, so you can change a type and it's fine as long as it still loads (list -> array, etc.)
+//  - Writes to a .new file first and then swaps it, that way crashing mid-save doesn't nuke your config
+//  - Lists and such get replaced when it loads, instead of the defaults + what you saved getting mashed together
 
-/// <summary>Marks a config class to skip writing default values to disk.</summary>
+/// <summary>Put this on your config class if you don't want it to save the default values</summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct)]
 public class IgnoreDefaultValueAttribute : Attribute { }
 
@@ -36,12 +36,12 @@ public interface ISerializationFactory
     bool FileExists(string fullPath);
 }
 
-/// <summary>Newtonsoft JSON serializer. Extend and override to customize.</summary>
+/// <summary>Turns the config into json (w/ Newtonsoft). You can inherit from this if you need to change how it does it</summary>
 public class DefaultSerializationFactory : ISerializationFactory
 {
     public virtual string DefaultConfigFileName => "DefaultConfig.json";
 
-    /// <summary>A config class can define a static "JsonSerializerSettings" field/property to override the settings below.</summary>
+    /// <summary>If your config class has a static "JsonSerializerSettings" field/property, it'll use that one instead of the settings below</summary>
     private static JsonSerializerSettings? GetCustomSettings(Type type)
     {
         const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -74,7 +74,7 @@ public class DefaultSerializationFactory : ISerializationFactory
     public virtual string ReadFileAsText(string fullPath) => File.ReadAllText(fullPath, Encoding.UTF8);
     public virtual bool FileExists(string fullPath) => File.Exists(fullPath);
 
-    /// <summary>Writes to "file.new" then moves it over the real file, so a crash never leaves a half-written config.</summary>
+    /// <summary>Writes to "file.new" and then moves it over the real one. That way if you crash, you don't end up with half of a config</summary>
     public virtual void WriteFile(string fullPath, string data)
     {
         var antiCorruptionPath = $"{fullPath}.new";
@@ -91,21 +91,21 @@ public class DefaultSerializationFactory : ISerializationFactory
     }
 }
 
-public static class IceConfig
+public static partial class IceConfig
 {
-    /// <summary>Use a sibling folder name instead of the plugin's own config folder.</summary>
+    /// <summary>If you want to use another folder name (next to your plugin's config folder) instead of your own</summary>
     public static string? PluginConfigDirectoryOverride { get; set; } = null;
-    /// <summary>When true, file writes happen on a background thread (serialization still happens on the caller).</summary>
+    /// <summary>If true, writing the file happens in the background (turning it into json is still done wherever you called it from)</summary>
     public static bool UseDefaultAsyncSave { get; set; } = false;
 
-    /// <summary>The loaded default config (whatever <see cref="Init{T}"/> returned).</summary>
+    /// <summary>The config that got loaded, so whatever <see cref="Init{T}"/> gave back</summary>
     public static object? Config { get; private set; }
     public static event Action? OnSave;
 
     private static bool WasCalled = false;
     private static ISerializationFactory defaultSerializationFactory = new DefaultSerializationFactory();
 
-    /// <summary>Swap the serializer. Must be done before any config is loaded or saved.</summary>
+    /// <summary>Swaps out the serializer. NEEDS to be done before any config is loaded or saved</summary>
     public static ISerializationFactory DefaultSerializationFactory
     {
         get => defaultSerializationFactory;
@@ -125,7 +125,7 @@ public static class IceConfig
         return path;
     }
 
-    /// <summary>Full path to the default configuration file.</summary>
+    /// <summary>Full path to the default config file</summary>
     public static string DefaultConfigurationFileName => Path.Combine(GetPluginConfigDirectory(), DefaultSerializationFactory.DefaultConfigFileName);
 
     public static T Get<T>() => (T)Config!;
@@ -135,7 +135,7 @@ public static class IceConfig
         return newReference;
     }
 
-    /// <summary>Loads (or creates) the default config file and keeps a reference for <see cref="Save"/>.</summary>
+    /// <summary>Loads the default config file (or makes one), and holds onto it for <see cref="Save"/></summary>
     public static T Init<T>() where T : new()
     {
         var cfg = LoadConfiguration<T>(DefaultSerializationFactory.DefaultConfigFileName);
@@ -144,8 +144,8 @@ public static class IceConfig
     }
 
     /// <summary>
-    /// Moves Dalamud's built-in "&lt;PluginName&gt;.json" config into IceConfig's file, if IceConfig's file doesn't exist yet.
-    /// Must be called before <see cref="Init{T}"/>.
+    /// Moves the "&lt;PluginName&gt;.json" config that Dalamud makes over to the one that IceConfig uses (only if IceConfig doesn't have one already) <br></br>
+    /// Need to call this BEFORE <see cref="Init{T}"/>
     /// </summary>
     public static void Migrate<T>() where T : new()
     {
@@ -170,16 +170,15 @@ public static class IceConfig
         }
     }
 
-    /// <summary>Saves the default config, if one was loaded.</summary>
+    /// <summary>Saves the default config, as long as one was loaded</summary>
     public static void Save()
     {
         if (Config == null) return;
-        SaveConfiguration(Config, DefaultSerializationFactory.DefaultConfigFileName, true);
-        if (OnSave != null)
-            GenericHelpers.Safe(OnSave.Invoke);
+        CancelPendingSave(); // already saving everything here, so the waiting one isn't needed
+        SaveDefault(UseDefaultAsyncSave);
     }
 
-    /// <summary>Saves any object to a file (relative to the plugin config folder by default).</summary>
+    /// <summary>Saves any object to a file (goes in the plugin's config folder by default)</summary>
     public static void SaveConfiguration(this object configuration, string path, bool prettyPrint = false, bool appendConfigDirectory = true, ISerializationFactory? serializationFactory = null, bool? writeFileAsync = null)
     {
         WasCalled = true;
@@ -207,7 +206,7 @@ public static class IceConfig
             Write();
     }
 
-    /// <summary>Loads any file into <typeparamref name="T"/>, or returns a fresh instance if it doesn't exist.</summary>
+    /// <summary>Loads any file as a <typeparamref name="T"/>, or just gives you a new one if the file doesn't exist</summary>
     public static T LoadConfiguration<T>(string path, bool appendConfigDirectory = true, ISerializationFactory? serializationFactory = null) where T : new()
     {
         WasCalled = true;
@@ -220,6 +219,7 @@ public static class IceConfig
 
     internal static void Dispose()
     {
+        GenericHelpers.Safe(FlushPendingSave);
         OnSave = null;
     }
 }

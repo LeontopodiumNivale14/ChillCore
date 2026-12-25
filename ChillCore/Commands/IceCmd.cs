@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace ChillCore.Commands;
 
-/// <summary>Registers slash commands and removes them all on <see cref="ChillCoreMain.Dispose"/>.</summary>
+/// <summary>Adds your slash commands, then gets rid of all of them on <see cref="ChillCoreMain.Dispose"/></summary>
 public static class IceCmd
 {
     private static readonly List<string> RegisteredCommands = [];

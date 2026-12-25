@@ -1,6 +1,6 @@
 /*
- * Global usings shared by every file in ChillCore.
- * These only apply inside this project; consuming plugins add their own global usings.
+ * All the usings that every file in ChillCore gets.
+ * These ONLY work inside of this project, so your plugin still needs its own.
  */
 
 global using Dalamud.Plugin;

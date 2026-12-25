@@ -8,35 +8,36 @@ using System.Reflection;
 
 namespace ChillCore.IPC;
 
-// Ported from ECommons' EzIPC (MIT, NightmareXIV). Same attributes (renamed [IceIPC]/[IceIPCEvent]), same naming rules, same behavior,
-// but the safe wrappers are built with expression trees instead of ~750 lines of generic boilerplate.
+// Ported from ECommons' EzIPC (MIT, NightmareXIV)
+// Attributes have the same names just w/ Ice in them ([IceIPC]/[IceIPCEvent]), and the naming rules + how it acts are all the same
+// Only real difference is the safe wrappers get built with expression trees, instead of ~750 lines of copy/paste for each amount of generics
 //
-// Calling another plugin:
+// If you want to call another plugin:
 //   public class NavmeshIPC
 //   {
 //       public NavmeshIPC() => IceIPC.Init(this, "vnavmesh", SafeWrapper.AnyException);
 //       [IceIPC("Nav.%m")] public readonly Func<bool> IsReady;     // -> "vnavmesh.Nav.IsReady"
 //   }
 //
-// Providing your own IPC:
+// If you want other plugins to call yours:
 //   [IceIPC] public bool IsBusy() => ...;                            // -> "<YourInternalName>.IsBusy"
 //
 // Events:
-//   [IceIPCEvent] public void OnSomething(int x) { }                 // subscribe to "<prefix>.OnSomething"
-//   [IceIPCEvent] public Action<int> FireSomething;                  // field becomes the sender
+//   [IceIPCEvent] public void OnSomething(int x) { }                 // listens to "<prefix>.OnSomething"
+//   [IceIPCEvent] public Action<int> FireSomething;                  // calling this one sends the event out
 //
-// Name rules: name defaults to the member name. "%m" = member name, "%p" = your plugin's internal name.
-// Everything registered is cleaned up on ChillCoreMain.Dispose().
+// For the names: if you don't give it one, it's just the name of the member. "%m" = member name, "%p" = your plugin's internal name
+// Everything gets cleaned up on ChillCoreMain.Dispose(), so don't need to worry about it
 
 public enum SafeWrapper
 {
-    /// <summary>Call IPC directly; exceptions bubble up to you.</summary>
+    /// <summary>Just calls it directly. If it throws, that's on you to deal with</summary>
     None,
-    /// <summary>Swallow "IPC not ready" errors (plugin not loaded) and return default.</summary>
+    /// <summary>Ignores the "IPC not ready" errors (plugin isn't loaded), and gives you the default instead</summary>
     IPCException,
-    /// <summary>Swallow every exception and return default.</summary>
+    /// <summary>Ignores EVERY exception, and gives you the default instead</summary>
     AnyException,
-    /// <summary>Use whatever was passed to <see cref="IceIPC.Init(object, string?, SafeWrapper)"/>. Only valid on the attribute.</summary>
+    /// <summary>Uses whichever one you gave to <see cref="IceIPC.Init(object, string?, SafeWrapper)"/>. Only works on the attribute</summary>
     Inherit = 255,
 }
 
@@ -45,7 +46,7 @@ public class IceIPCAttribute(string? ipcName = null, bool applyPrefix = true, Ty
 {
     public string? IPCName = ipcName;
     public bool ApplyPrefix = applyPrefix;
-    /// <summary>Dummy last generic type used for Actions. Defaults to object, which is what nearly every plugin uses.</summary>
+    /// <summary>Actions need something as their last generic type, so this is just filler. Defaults to object, since that's what pretty much every plugin uses</summary>
     public Type ActionLastGenericType = actionLastGenericType ?? typeof(object);
     public SafeWrapper Wrapper = wrapper;
 }
@@ -58,7 +59,7 @@ public class IceIPCEventAttribute(string? ipcName = null, bool applyPrefix = tru
     public Type ActionLastGenericType = actionLastGenericType ?? typeof(object);
 }
 
-/// <summary>Lets you unregister a single IPC early. You normally never need this; Dispose handles it.</summary>
+/// <summary>In case you need to unregister just one IPC early. Normally you'll never need this, Dispose already takes care of it</summary>
 public sealed class IceIPCDisposalToken
 {
     public readonly string IpcTag;
@@ -91,10 +92,10 @@ public sealed class IceIPCDisposalToken
 
 public static class IceIPC
 {
-    /// <summary>Fires whenever a safe wrapper swallows an exception.</summary>
+    /// <summary>Goes off whenever one of the safe wrappers ignores an exception</summary>
     public static event Action<Exception>? OnSafeInvocationException;
 
-    /// <summary>Set false to silence the per-member debug logging.</summary>
+    /// <summary>Set this to false if you don't want each one spamming the debug log</summary>
     public static bool VerboseLogging { get; set; } = true;
 
     private static readonly List<IceIPCDisposalToken> Unregister = [];
@@ -104,12 +105,12 @@ public static class IceIPC
 
     internal static void InvokeOnSafeInvocationException(Exception e) => OnSafeInvocationException?.Invoke(e);
 
-    /// <summary>Registers every [IceIPC]/[IceIPCEvent] instance member on <paramref name="instance"/>.</summary>
-    /// <param name="prefix">IPC prefix. Defaults to your plugin's internal name; set it to the other plugin's name when calling them.</param>
+    /// <summary>Registers everything on <paramref name="instance"/> that has [IceIPC]/[IceIPCEvent] on it (just the non static ones)</summary>
+    /// <param name="prefix">Goes in front of the IPC name. Defaults to your plugin's internal name, so if you're calling another plugin then set it to theirs</param>
     public static IceIPCDisposalToken[] Init(object instance, string? prefix = null, SafeWrapper safeWrapper = SafeWrapper.None)
         => Init(instance, instance.GetType(), prefix, safeWrapper);
 
-    /// <summary>Registers every [IceIPC]/[IceIPCEvent] static member on <paramref name="staticType"/>.</summary>
+    /// <summary>Same thing, but for all the static ones on <paramref name="staticType"/></summary>
     public static IceIPCDisposalToken[] Init(Type staticType, string? prefix = null, SafeWrapper safeWrapper = SafeWrapper.None)
         => Init(null, staticType, prefix, safeWrapper);
 
@@ -143,7 +144,7 @@ public static class IceIPC
     }
 
     #region Registration
-    // [IceIPC] on a method: we provide it to other plugins.
+    // [IceIPC] on a method: this is us giving it to other plugins
     private static IceIPCDisposalToken RegisterProvider(object? instance, MethodInfo method, IceIPCAttribute attr, string prefix)
     {
         var name = BuildName(attr.IPCName, method.Name, attr.ApplyPrefix, prefix);
@@ -160,7 +161,7 @@ public static class IceIPC
         return new IceIPCDisposalToken(name, false, () => unregister.Invoke(provider, []));
     }
 
-    // [IceIPCEvent] on a method: subscribe it to someone's event.
+    // [IceIPCEvent] on a method: listening for someone's event
     private static IceIPCDisposalToken SubscribeEvent(object? instance, MethodInfo method, IceIPCEventAttribute attr, string prefix)
     {
         if (method.ReturnType != typeof(void))
@@ -178,7 +179,7 @@ public static class IceIPC
         return new IceIPCDisposalToken(name, true, () => unsubscribe.Invoke(subscriber, [del]));
     }
 
-    // [IceIPC] on a Func/Action field: it becomes a call into another plugin.
+    // [IceIPC] on a Func/Action field: this is us calling another plugin
     private static void AssignSubscriber(object? instance, DelegateMember member, IceIPCAttribute attr, string prefix, SafeWrapper wrapper)
     {
         var name = BuildName(attr.IPCName, member.Member.Name, attr.ApplyPrefix, prefix);
@@ -196,7 +197,7 @@ public static class IceIPC
         if (wrapper != SafeWrapper.None)
         {
             var retType = invoke.ReturnType;
-            // Skip the call entirely if nothing is registered on the other end.
+            // If there's nothing on the other end then no point in calling it
             var hasHandler = Expression.Property(Expression.Constant(subscriber, typeof(ICallGateSubscriber)), isAction ? "HasAction" : "HasFunction");
             body = Expression.Condition(hasHandler, body, Expression.Default(retType), retType);
 
@@ -210,7 +211,7 @@ public static class IceIPC
         Log($"Assigned subscriber {name} -> {member.Member.DeclaringType?.Name}.{member.Member.Name} (wrapper: {wrapper})");
     }
 
-    // [IceIPCEvent] on an Action field: calling it sends the event to subscribers.
+    // [IceIPCEvent] on an Action field: calling it sends the event out to whoever is listening
     private static void AssignEventSender(object? instance, DelegateMember member, IceIPCEventAttribute attr, string prefix)
     {
         if (member.Invoke.ReturnType != typeof(void))
@@ -241,7 +242,7 @@ public static class IceIPC
         return applyPrefix ? $"{prefix}.{name}" : name;
     }
 
-    /// <summary>Calls IDalamudPluginInterface.GetIpcProvider/GetIpcSubscriber with the right generic arity.</summary>
+    /// <summary>Calls GetIpcProvider/GetIpcSubscriber from IDalamudPluginInterface with the right amount of generics</summary>
     private static object GetGate(string methodName, Type[] generics, string name, out Type gateType)
     {
         var method = typeof(IDalamudPluginInterface).GetMethods()
@@ -255,7 +256,7 @@ public static class IceIPC
 
     private sealed record DelegateMember(MemberInfo Member, Type DelegateType, MethodInfo Invoke, Action<object?, object?> SetValue);
 
-    /// <summary>Delegate-typed fields and properties (including get-only auto-properties, via their backing field).</summary>
+    /// <summary>All the fields and properties that are delegates (get-only ones too, those go through their backing field)</summary>
     private static IEnumerable<DelegateMember> GetDelegateMembers(Type type, BindingFlags flags)
     {
         foreach (var f in type.GetFields(flags))

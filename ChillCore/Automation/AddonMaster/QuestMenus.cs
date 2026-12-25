@@ -18,10 +18,10 @@ public partial class AddonMaster
 
         public bool CanInitiate => Addon->InitiateButton->AtkResNode->IsVisible() && Addon->InitiateButton->IsEnabled;
 
-        /// <summary>Leve row id currently shown in the journal detail, or 0 if unavailable.</summary>
+        /// <summary>Row id of the leve that's currently showing in the journal, or 0 if there isn't one</summary>
         public uint SelectedLeveId => TryGetSelectedLeveId(out var id) ? id : 0;
 
-        /// <summary>Reads the shown leve from AgentLeveQuest.</summary>
+        /// <summary>Grabs the leve that's being shown from AgentLeveQuest</summary>
         public bool TryGetSelectedLeveId(out uint leveId)
         {
             leveId = 0;
@@ -62,8 +62,8 @@ public partial class AddonMaster
 
         public bool IsHandOverEnabled => HandOverButton->IsEnabled;
 
-        // NOTE: ECommons' original loop was `for (i = 3; i >= 7; i++)` which never runs, so it always returned true.
-        // Kept that behavior (always true) until this can be verified in-game; don't rely on it.
+        // NOTE: The loop in ECommons was `for (i = 3; i >= 7; i++)`, which... never actually runs. So it always returned true
+        // Keeping it that way (always true) until I can check it in game, so don't rely on this one
         public bool IsFilled => true;
 
         public override string AddonDescription { get; } = "Item request window";

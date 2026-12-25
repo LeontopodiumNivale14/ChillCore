@@ -6,8 +6,8 @@ namespace ChillCore.Automation;
 // Ported from ECommons' NeoTaskManager (MIT, NightmareXIV).
 
 /// <summary>
-/// Defines how a TaskManager (or a single task) behaves. Any null property falls back to the
-/// manager's <see cref="TaskManager.DefaultConfiguration"/>, which never has nulls.
+/// How a TaskManager (or just one task) should act. Anything that you leave as null uses the one from <br></br>
+/// <see cref="TaskManager.DefaultConfiguration"/> instead, and that one never has any nulls
 /// </summary>
 public class TaskManagerConfiguration
 {
@@ -36,42 +36,42 @@ public class TaskManagerConfiguration
     {
     }
 
-    /// <summary>After this long the task fails. Default 30000 (30s).</summary>
+    /// <summary>How long a task has before it fails. Default is 30000 (30s)</summary>
     public int? TimeLimitMS { get; set; }
-    /// <summary>Clear the whole queue when a task times out (otherwise only that task is dropped). Default true.</summary>
+    /// <summary>If a task times out, clear the whole queue (otherwise it's just that task). Default is true</summary>
     public bool? AbortOnTimeout { get; set; }
-    /// <summary>Clear the whole queue when a task throws (otherwise only that task is dropped). Default true.</summary>
+    /// <summary>If a task throws, clear the whole queue (otherwise it's just that task). Default is true</summary>
     public bool? AbortOnError { get; set; }
-    /// <summary>Don't log anything on timeout. Default false.</summary>
+    /// <summary>Doesn't log anything if it times out. Default is false</summary>
     public bool? TimeoutSilently { get; set; }
-    /// <summary>Log task start/finish to the console. Default false.</summary>
+    /// <summary>Logs when a task starts/finishes. Default is false</summary>
     public bool? ShowDebug { get; set; }
-    /// <summary>Log task exceptions. Default true.</summary>
+    /// <summary>Logs any exceptions from the task. Default is true</summary>
     public bool? ShowError { get; set; }
-    /// <summary>Always run the default config's events too, not just when a task has no config. Default true.</summary>
+    /// <summary>Always runs the events from the default config too, not just when the task doesn't have its own. Default is true</summary>
     public bool? ExecuteDefaultConfigurationEvents { get; set; }
-    /// <summary>If set, aborting (timeout / returning null) only drops tasks with this guid instead of the whole queue.</summary>
+    /// <summary>If this is set, then aborting (timed out / returned null) only drops the tasks with the same guid, and not the whole queue</summary>
     public Guid? DiscardGuid { get; set; }
 
-    /// <param name="continue">Set true to keep running the task.</param>
-    /// <param name="abort">null = use config, true = abort whole queue, false = drop only this task.</param>
+    /// <param name="continue">Set this to true if you want the task to keep going</param>
+    /// <param name="abort">null = whatever the config says, true = clear the whole queue, false = only drop this task</param>
     public delegate void OnTaskExceptionDelegate(TaskManagerTask task, Exception exception, ref bool @continue, ref bool? abort);
     public OnTaskExceptionDelegate? OnTaskException;
 
-    /// <param name="remainingTimeMS">Raise it to give the task more time.</param>
+    /// <param name="remainingTimeMS">Make this higher if you want to give the task more time</param>
     public delegate void OnTaskTimeoutDelegate(TaskManagerTask task, ref long remainingTimeMS);
     public OnTaskTimeoutDelegate? OnTaskTimeout;
 
-    /// <param name="isCompleted">Change the result: false = run again, null = cancel the queue.</param>
+    /// <param name="isCompleted">In case you want to change the result. false = run it again, null = cancel the queue</param>
     public delegate void OnTaskCompletionDelegate(TaskManagerTask task, ref bool? isCompleted);
     public OnTaskCompletionDelegate? OnTaskCompletion;
 
-    /// <summary>Runs every framework update alongside the task.</summary>
+    /// <summary>Runs every framework update while the task is going</summary>
     public delegate void CompanionActionDelegate(TaskManagerTask task);
     public CompanionActionDelegate? CompanionAction;
 
-    /// <summary>Copy of <paramref name="dominantConfiguration"/> with its nulls filled from this one.</summary>
-    /// <param name="copyEvents">true = take events from the dominant config, false = keep this config's events.</param>
+    /// <summary>Copy of <paramref name="dominantConfiguration"/>, and anything that's null in it gets filled in from this one</summary>
+    /// <param name="copyEvents">true = use the events from the dominant config, false = keep the ones from this config</param>
     public TaskManagerConfiguration With(TaskManagerConfiguration? dominantConfiguration, bool copyEvents = true)
     {
         var ret = new TaskManagerConfiguration

@@ -61,8 +61,8 @@ public static partial class IceGui
     }
 
     /// <summary>
-    /// Button with an icon and text, both centered. Anything after a '#' in <paramref name="id"/> is hidden
-    /// (so "##Foo" gives an icon-only button with a stable id).
+    /// Button with an icon and text, both of them centered. Anything after a '#' in <paramref name="id"/> gets hidden <br></br>
+    /// (so if you just want the icon, "##Foo" works and it still has its own id)
     /// </summary>
     public static bool IconButtonWithText(FontAwesomeIcon icon, string id, bool enabled = true, Vector4? defaultColor = null, Vector4? activeColor = null, Vector4? hoveredColor = null, Vector2? size = null, bool scaling = true)
     {

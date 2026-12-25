@@ -58,4 +58,21 @@ public static partial class IceGui
             ImGui.SetTooltip(tooltip);
         }
     }
+
+    /// <summary>Greyed out info icon, shows <paramref name="text"/> when you hover over it (and wraps it, so it's not one massive line)</summary>
+    public static void HelpMarker(string text, bool sameLine = true, FontAwesomeIcon icon = FontAwesomeIcon.InfoCircle)
+    {
+        if (sameLine)
+            ImGui.SameLine();
+        Icon(ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled], icon);
+
+        if (!ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            return;
+
+        ImGui.BeginTooltip();
+        ImGui.PushTextWrapPos(ImGui.GetFontSize() * 35f);
+        ImGui.TextUnformatted(text);
+        ImGui.PopTextWrapPos();
+        ImGui.EndTooltip();
+    }
 }

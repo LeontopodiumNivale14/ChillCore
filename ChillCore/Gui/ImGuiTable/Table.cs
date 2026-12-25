@@ -81,19 +81,19 @@ public partial class Table<T> : IDisposable
         DrawTableInternal();
     }
 
-    // Override to change cell padding for this table (null = style default).
+    // Override this if you want your own cell padding for the table (null = just use the normal one)
     protected virtual Vector2? GetCellPadding() => null;
 
-    // Override to give a table a fixed outer size (e.g. inside an auto-sizing popup).
-    // With ScrollY the outer size is the scroll viewport. Without it, the Y value is a
-    // *minimum* height, so passing the full available region forces the table to fill
-    // the parent and makes the parent show a scrollbar. Zero = size to content.
+    // Override this if you want the table to be a set size (ex: inside of a popup that sizes itself)
+    // With ScrollY, this is how big the part you scroll in is. Without it, the Y is the *minimum* height...
+    // so if you give it all the space that's left, the table fills up the whole parent and then the parent gets a scrollbar
+    // Zero = just as big as it needs to be
     protected virtual Vector2 GetOuterSize()
         => Flags.HasFlag(ImGuiTableFlags.ScrollY) ? ImGui.GetContentRegionAvail() : Vector2.Zero;
 
     public virtual float CalculateLineHeight()
     {
-        // Matches a plain-text row: text height + top/bottom cell padding.
+        // How tall a normal row of text is: the text itself + the cell padding on the top/bottom
         return ImGui.GetTextLineHeight() + ImGui.GetStyle().CellPadding.Y * 2;
     }
 

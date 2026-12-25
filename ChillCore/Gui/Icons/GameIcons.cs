@@ -8,7 +8,7 @@ public static partial class GameIcons
 {
     public static int MaximumSize { get; set; } = 512;
 
-    // Applied on top of grayscale so "disabled" icons don't just look black-and-white.
+    // Goes on top of the grayscale, that way the "disabled" icons aren't just plain black and white
     public static float GreyBrightness { get; set; } = 0.85f;
     public static float GreyOpacity { get; set; } = 0.5f;
 
@@ -35,7 +35,14 @@ public static partial class GameIcons
     {
         var width = (int)MathF.Round(size.X);
         var height = (int)MathF.Round(size.Y);
-        if (Get(lookup, width, height, grey) is not { } texture) return false;
+        if (Get(lookup, width, height, grey, out var pending) is not { } texture)
+        {
+            if (!pending) return false;
+
+            // Still loading, so just holding the space for it. Otherwise everything jumps around once it shows up
+            ImGui.Dummy(new Vector2(width, height));
+            return true;
+        }
         var position = ImGui.GetCursorScreenPos();
         ImGui.SetCursorScreenPos(new Vector2(MathF.Round(position.X), MathF.Round(position.Y)));
         ImGui.Image(texture.Handle, new Vector2(width, height));
@@ -64,35 +71,44 @@ public static partial class GameIcons
         ImGui.SetCursorScreenPos(iconPos);
         Draw(lookup, size, grey);
 
-        // restore cursor to where the button itself left it, so SameLine()/layout behaves normally
+        // Putting the cursor back to where the button left it, that way SameLine() and such still works like normal
         ImGui.SetCursorScreenPos(afterButton);
 
         return clicked;
     }
 
+    /// <summary>False if the icon is still loading (so keep calling it every frame) or if it just doesn't exist</summary>
     public static bool TryGetScaledIcon(uint iconId, int size, out IDalamudTextureWrap? texture, bool grey = false) => TryGetScaledIcon(new GameIconLookup(iconId), size, size, out texture, grey);
 
     public static bool TryGetScaledIcon(GameIconLookup lookup, int width, int height, out IDalamudTextureWrap? texture, bool grey = false)
     {
-        texture = Get(lookup, width, height, grey);
+        texture = Get(lookup, width, height, grey, out _);
         return texture != null;
     }
 
     public static void Invalidate(uint iconId)
     {
-        foreach (var x in Cache)
+        lock (CacheLock)
         {
-            if (x.Key.IconId != iconId) continue;
-            if (Cache.TryRemove(x.Key, out var texture)) GenericHelpers.Safe(() => texture?.Dispose());
+            _generation++;
+            foreach (var x in Cache)
+            {
+                if (x.Key.IconId != iconId) continue;
+                if (Cache.TryRemove(x.Key, out var texture)) GenericHelpers.Safe(() => texture?.Dispose());
+            }
         }
     }
 
     public static void ClearAll()
     {
-        foreach (var x in Cache)
+        lock (CacheLock)
         {
-            GenericHelpers.Safe(() => x.Value?.Dispose());
+            _generation++;
+            foreach (var x in Cache)
+            {
+                GenericHelpers.Safe(() => x.Value?.Dispose());
+            }
+            GenericHelpers.Safe(Cache.Clear);
         }
-        GenericHelpers.Safe(Cache.Clear);
     }
 }

@@ -4,7 +4,7 @@ using Dalamud.Game.Text.SeStringHandling;
 
 namespace ChillCore.Gui;
 
-/// <summary>Coloured chat output. Colour ids are UIColor sheet rows.</summary>
+/// <summary>Prints things to chat w/ color. The color ids are the rows from the UIColor sheet</summary>
 public static class ChatPrinter
 {
     public const ushort ColorRed = 17;

@@ -8,11 +8,11 @@ namespace ChillCore.Hooks;
 
 // Ported from ECommons' EzHook / EzDelegate (MIT, NightmareXIV).
 //
-// Wrapper around Dalamud's Hook<T>:
-//  - Created lazily on Enable(), and Disable() fully disposes it (Dalamud's Disable() only pauses the detour)
-//  - Use Pause() if you only want to pause
-//  - Every hook still alive is disposed on ChillCoreMain.Dispose()
-//  - Original works even while unhooked (falls back to calling the function directly)
+// Makes using Dalamud's Hook<T> a bit easier:
+//  - Doesn't make the hook until you call Enable(), and Disable() gets rid of it completely (Dalamud's Disable() just pauses it)
+//  - If you only want to pause it, use Pause()
+//  - Any hooks that are still around get cleaned up on ChillCoreMain.Dispose()
+//  - Original still works even if it's not hooked (just calls the function directly)
 //
 // Ex: _hook = new IceHook<FireCallbackDelegate>("E8 ?? ?? ?? ?? 0F B6 E8 8B 44 24 20", Detour, autoEnable: false);
 
@@ -20,12 +20,12 @@ public class IceHook<T> where T : Delegate
 {
     public nint Address { get; private set; }
     public T Detour { get; private set; }
-    /// <summary>Delegate pointing straight at <see cref="Address"/>; callable without hooking.</summary>
+    /// <summary>Goes straight to the function at <see cref="Address"/>. You can call this without hooking it</summary>
     public T Delegate { get; private set; }
 
     private Hook<T>? HookDelegate;
 
-    /// <param name="sig">Signature to scan the .text section for.</param>
+    /// <param name="sig">Signature to look for in the .text section</param>
     public IceHook(string sig, T detour, bool autoEnable = true, int offset = 0)
         : this(Svc.SigScanner.ScanText(sig) + offset, detour, autoEnable) { }
 
@@ -41,10 +41,10 @@ public class IceHook<T> where T : Delegate
     public bool IsEnabled => HookDelegate != null && HookDelegate.IsEnabled;
     public bool IsCreated => HookDelegate != null;
 
-    /// <summary>Original function. Uses the hook's trampoline while hooked, otherwise <see cref="Delegate"/>.</summary>
+    /// <summary>The original function. Goes through the hook if it's hooked, otherwise just uses <see cref="Delegate"/></summary>
     public T Original => HookDelegate?.Original ?? Delegate;
 
-    /// <summary>Creates the hook if needed and enables it.</summary>
+    /// <summary>Makes the hook (if there isn't one yet) and turns it on</summary>
     public void Enable()
     {
         if (HookDelegate == null)
@@ -61,7 +61,7 @@ public class IceHook<T> where T : Delegate
         }
     }
 
-    /// <summary>Stops calling the detour but keeps the hook installed.</summary>
+    /// <summary>Stops calling your detour, but the hook is still there</summary>
     public void Pause()
     {
         if (HookDelegate != null && HookDelegate.IsEnabled)
@@ -71,7 +71,7 @@ public class IceHook<T> where T : Delegate
         }
     }
 
-    /// <summary>Fully removes (disposes) the hook. <see cref="Enable"/> will recreate it.</summary>
+    /// <summary>Gets rid of the hook completely. <see cref="Enable"/> just makes a new one if you need it again</summary>
     public void Disable()
     {
         if (HookDelegate == null) return;
@@ -90,7 +90,7 @@ public class IceHook<T> where T : Delegate
 public static class IceHookCommon
 {
     internal static readonly List<IDalamudHook> RegisteredHooks = [];
-    /// <summary>Set false to silence per-hook debug logging.</summary>
+    /// <summary>Set this to false if you don't want each hook spamming the debug log</summary>
     public static bool VerboseLogging { get; set; } = true;
 
     internal static void DisposeAll()
@@ -101,7 +101,7 @@ public static class IceHookCommon
     }
 }
 
-/// <summary>Turns a signature or address into a callable delegate (no hooking).</summary>
+/// <summary>Takes a signature or an address and gives you something you can call (doesn't hook anything)</summary>
 public static class IceDelegate
 {
     public static T Get<T>(string sig, int offset = 0) where T : Delegate

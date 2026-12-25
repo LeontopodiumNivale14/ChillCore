@@ -8,8 +8,8 @@ namespace ChillCore.Services;
 #pragma warning disable Dalamud001
 
 /// <summary>
-/// Static access to Dalamud services. Populated by <see cref="ChillCoreMain.Init"/>.
-/// Member names match ECommons' Svc so existing call sites work after swapping the using.
+/// All of the Dalamud services, so you can get to them from anywhere. <see cref="ChillCoreMain.Init"/> is what fills these in <br></br>
+/// Same names as the ones in ECommons, so all you should need to do is swap the using
 /// </summary>
 public class Svc
 {

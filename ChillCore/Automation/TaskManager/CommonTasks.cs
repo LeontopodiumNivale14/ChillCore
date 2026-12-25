@@ -8,11 +8,11 @@ using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 namespace ChillCore.Automation;
 
 // Ported from ECommons' NeoTasks (MIT, NightmareXIV).
-// Ready-made tasks you can drop into a TaskManager: tm.EnqueueTask(CommonTasks.WaitForNotOccupied());
+// Tasks that are already made, just need to throw them in a TaskManager. Ex: tm.EnqueueTask(CommonTasks.WaitForNotOccupied());
 
 public static unsafe class CommonTasks
 {
-    /// <summary>Targets the object and walks to it with /automove until within <paramref name="distance"/>.</summary>
+    /// <summary>Targets the object, then uses /automove to walk to it until you're within <paramref name="distance"/></summary>
     public static TaskManagerTask ApproachObjectViaAutomove(Func<IGameObject?> getObjectFunc, float distance = 4f, TaskManagerConfiguration? configuration = null)
     {
         return new(() =>
@@ -43,7 +43,7 @@ public static unsafe class CommonTasks
         }, $"ApproachObjectViaAutomove({distance})", configuration);
     }
 
-    /// <summary>Targets the object, then interacts with it once.</summary>
+    /// <summary>Targets the object, then interacts with it (just once)</summary>
     public static TaskManagerTask InteractWithObject(Func<IGameObject?> getObjectFunc, bool checkLos = false, TaskManagerConfiguration? configuration = null)
     {
         return new(() =>
@@ -66,13 +66,13 @@ public static unsafe class CommonTasks
         }, $"InteractWithObject({checkLos})", configuration);
     }
 
-    /// <summary>Waits until loading screens are gone and the player can act. 10 minute limit.</summary>
+    /// <summary>Waits until all the loading screens are done and you can actually do things. Gives up after 10 minutes</summary>
     public static TaskManagerTask WaitForScreenAndPlayer(TaskManagerConfiguration? configuration = null)
         => new(() => Player.Interactable && !Player.IsAnimationLocked && GenericHelpers.IsScreenReady(),
             "WaitForScreenAndPlayer",
             new TaskManagerConfiguration(timeLimitMS: (int)TimeSpan.FromMinutes(10).TotalMilliseconds).With(configuration));
 
-    /// <summary>Same as <see cref="WaitForScreenAndPlayer"/>, plus waits for <see cref="GenericHelpers.IsOccupied"/> to clear.</summary>
+    /// <summary>Same as <see cref="WaitForScreenAndPlayer"/>, but also waits for <see cref="GenericHelpers.IsOccupied"/> to be done</summary>
     public static TaskManagerTask WaitForNotOccupied(TaskManagerConfiguration? configuration = null)
         => new(() => !GenericHelpers.IsOccupied() && Player.Interactable && !Player.IsAnimationLocked && GenericHelpers.IsScreenReady(),
             "WaitForNotOccupied",

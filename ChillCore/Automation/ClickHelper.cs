@@ -3,7 +3,7 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 namespace ChillCore.Automation;
 
 // Ported subset of ECommons' ClickHelperExtensions (MIT, NightmareXIV).
-// Simulates a click by sending the node's own registered event to its addon.
+// Clicks on things by sending the addon the same event that the button already has registered
 
 public static unsafe class ClickHelper
 {

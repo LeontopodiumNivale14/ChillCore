@@ -1,6 +1,6 @@
 namespace ChillCore.Gui;
 
-/// <summary>Named colour palette (same values as ECommons' EColor). Fields are mutable so a plugin can restyle them after Init.</summary>
+/// <summary>Bunch of colors with names (same values that ECommons has in EColor). You can change these after Init if you want your own</summary>
 public static class IceColor
 {
     public static Vector4 RedBright = IceGui.Vector4FromRGB(0xFF0000);

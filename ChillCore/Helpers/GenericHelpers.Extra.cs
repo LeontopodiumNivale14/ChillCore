@@ -13,7 +13,7 @@ namespace ChillCore;
 public static unsafe partial class GenericHelpers
 {
     #region AddonMaster
-    /// <summary>Gets an addon by name and wraps it in an AddonMaster. Slower than <see cref="TryGetAddonByName{T}"/>.</summary>
+    /// <summary>Finds an addon by its name and gives you the AddonMaster for it. A bit slower than <see cref="TryGetAddonByName{T}"/></summary>
     public static bool TryGetAddonMaster<T>(string addon, out T addonMaster) where T : IAddonMasterBase
     {
         if (TryGetAddonByName<AtkUnitBase>(addon, out var ptr))
@@ -25,7 +25,7 @@ public static unsafe partial class GenericHelpers
         return false;
     }
 
-    /// <summary>Same as above, but uses the AddonMaster's class name as the addon name (SelectYesno -> "SelectYesno").</summary>
+    /// <summary>Same as above, but it uses the name of the AddonMaster's class as the addon name (SelectYesno -> "SelectYesno")</summary>
     public static bool TryGetAddonMaster<T>(out T addonMaster) where T : IAddonMasterBase
         => TryGetAddonMaster(typeof(T).Name, out addonMaster);
     #endregion
@@ -47,7 +47,7 @@ public static unsafe partial class GenericHelpers
     #endregion
 
     #region Collections
-    /// <summary>Moves the first item that matches <paramref name="sourceItemSelector"/> to <paramref name="targetedIndex"/>.</summary>
+    /// <summary>Finds the first item that matches <paramref name="sourceItemSelector"/>, and moves it to <paramref name="targetedIndex"/></summary>
     public static void MoveItemToPosition<T>(IList<T> list, Func<T, bool> sourceItemSelector, int targetedIndex)
     {
         var sourceIndex = -1;

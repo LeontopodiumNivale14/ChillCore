@@ -7,7 +7,7 @@ using System.Text;
 namespace ChillCore.Automation;
 
 // Ported from ECommons (MIT, NightmareXIV).
-// Fires an addon callback the same way the game does when you click something.
+// Fires a callback on an addon, same way that the game does it when you click on something
 // Ex: Callback.Fire(addon, true, 13, index, leveId)
 
 public static unsafe class Callback
@@ -15,8 +15,8 @@ public static unsafe class Callback
     public static readonly AtkValue ZeroAtkValue = new() { Type = 0, Int = 0 };
 
     /// <summary>
-    /// Fires a callback on <paramref name="Base"/> with the given values.
-    /// Supported value types: uint, int, float, bool, string, and raw <see cref="AtkValue"/>.
+    /// Fires a callback on <paramref name="Base"/> with whatever values you give it <br></br>
+    /// Works with: uint, int, float, bool, string, and just a raw <see cref="AtkValue"/>
     /// </summary>
     public static void Fire(AtkUnitBase* Base, bool updateState, params object[] values)
     {

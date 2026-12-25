@@ -6,8 +6,8 @@ namespace ChillCore.Automation;
 // Ported from ECommons' NeoTaskManager (MIT, NightmareXIV).
 
 /// <summary>
-/// One unit of work for <see cref="TaskManager"/>. Its function runs every framework tick until it returns:
-/// <c>true</c> = done, move on; <c>false</c> = not yet, try again next tick; <c>null</c> = abort the queue.
+/// One single thing for the <see cref="TaskManager"/> to do. It runs every framework tick until it returns: <br></br>
+/// <c>true</c> = done, go to the next one. <c>false</c> = not yet, try again next tick. <c>null</c> = stop here and clear the queue
 /// </summary>
 public class TaskManagerTask
 {
@@ -58,7 +58,7 @@ public class TaskManagerTask
 
 public class TaskTimeoutException : Exception;
 
-/// <summary>Waits a number of milliseconds. Doesn't abort the queue if it somehow times out.</summary>
+/// <summary>Waits for however many ms. If it somehow times out, it doesn't take the whole queue with it</summary>
 public class DelayTask
 {
     private long? StopAt;
@@ -77,7 +77,7 @@ public class DelayTask
     public static implicit operator TaskManagerTask(DelayTask task) => task.Task;
 }
 
-/// <summary>Waits a number of frames.</summary>
+/// <summary>Waits for however many frames</summary>
 public unsafe class FrameDelayTask
 {
     private long? StopAt;

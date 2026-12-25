@@ -148,13 +148,16 @@ public static class IceLogging
         IceLog.Fatal(formattedMessage);
     }
 
+    // Each of these needs to be its own bit, that way the log table can filter by any combo of them
+    // Used to be 0,1,2,3,4 which made Warning = Debug + Info... so hiding Debug would also hide all the warnings
+    [Flags]
     public enum LogLevel
     {
-        Verbose,
-        Debug,
-        Info,
-        Warning,
-        Error
+        Verbose = 1,
+        Debug = 2,
+        Info = 4,
+        Warning = 8,
+        Error = 16
     }
 
     public class LogEntry
@@ -177,7 +180,7 @@ public static class IceLogging
 
         public bool IsRepeating => Count > 1;
 
-        // Helper to create a unique key
+        // Used to tell if two logs are the same thing
         public string GetKey() => $"{Level}|{Category ?? ""}|{Message}";
     }
     public class DestinationEntry
@@ -211,37 +214,56 @@ public static class IceLogging
     public static class LogSystem
     {
         private static List<LogEntry> logs = new();
-        private static Dictionary<string, LogEntry> recentLogs = new(); // Track recent logs for time-window matching
+        private static Dictionary<string, LogEntry> recentLogs = new(); // keeps track of the recent ones, so duplicates can get clumped together
         private static int maxLogCount = 2000;
-        private static TimeSpan consolidationWindow = TimeSpan.FromMilliseconds(250); // Merge duplicates within 500ms
+        private static TimeSpan consolidationWindow = TimeSpan.FromMilliseconds(250); // duplicates within 250ms of each other get clumped together
+
+        // Loading things in the background + saving the config can log from outside the game thread, so need to lock this
+        private static readonly object logLock = new();
 
         public static IReadOnlyList<LogEntry> Logs => logs.AsReadOnly();
 
+        /// <summary>Goes up whenever a log is added (or they get cleared). That way the tables only rebuild when something actually changed</summary>
+        public static int Version { get; private set; }
+
+        /// <summary>Copy of all the current logs. Safe to go through even if something else is logging at the same time</summary>
+        public static List<LogEntry> Snapshot()
+        {
+            lock (logLock)
+                return new List<LogEntry>(logs);
+        }
+
         public static void Log(LogLevel level, string message, string? category = null)
+        {
+            lock (logLock)
+                LogInternal(level, message, category);
+        }
+
+        private static void LogInternal(LogLevel level, string message, string? category)
         {
             var key = $"{level}|{category ?? ""}|{message}";
             var now = DateTime.Now;
 
-            // Check if we have this exact log recently (within consolidation window)
+            // Check to see if this exact log already showed up recently
             if (recentLogs.TryGetValue(key, out var recentLog))
             {
                 var timeSinceLastOccurrence = now - recentLog.LastOccurrence;
 
-                // If it happened recently, just increment the counter
+                // It did, so just adding to the count
                 if (timeSinceLastOccurrence <= consolidationWindow)
                 {
                     recentLog.Count++;
                     recentLog.LastOccurrence = now;
-                    return; // Don't add a new entry
+                    return; // already counted it, so no need for a new one
                 }
                 else
                 {
-                    // Too old, this is a new burst
+                    // It's been too long, so treating this one as new
                     recentLogs.Remove(key);
                 }
             }
 
-            // Check if the LAST log entry is identical (for consecutive duplicates)
+            // Checking if the LAST log is the exact same one (for when it's the same thing over and over)
             if (logs.Count > 0)
             {
                 var lastLog = logs[logs.Count - 1];
@@ -250,20 +272,21 @@ public static class IceLogging
                 {
                     lastLog.Count++;
                     lastLog.LastOccurrence = now;
-                    recentLogs[key] = lastLog; // Update recent tracker
+                    recentLogs[key] = lastLog; // need to update the recent one too
                     return;
                 }
             }
 
-            // New unique entry
+            // Haven't seen this one, so adding it
             var newLog = new LogEntry(level, message, category);
             logs.Add(newLog);
+            Version++;
             recentLogs[key] = newLog;
 
-            // Cleanup old entries from recent logs dictionary (older than window)
+            // Getting rid of the old ones from the recent logs
             CleanupRecentLogs(now);
 
-            // Prune old logs
+            // Too many logs, so getting rid of the oldest ones
             if (logs.Count > maxLogCount)
             {
                 logs.RemoveAt(0);
@@ -272,7 +295,7 @@ public static class IceLogging
 
         private static void CleanupRecentLogs(DateTime now)
         {
-            // Remove entries older than the consolidation window
+            // Anything that's been in here longer than the window can go
             var keysToRemove = recentLogs
                 .Where(kvp => (now - kvp.Value.LastOccurrence) > consolidationWindow)
                 .Select(kvp => kvp.Key)
@@ -292,14 +315,18 @@ public static class IceLogging
 
         public static void Clear()
         {
-            logs.Clear();
-            recentLogs.Clear();
+            lock (logLock)
+            {
+                logs.Clear();
+                recentLogs.Clear();
+                Version++;
+            }
         }
 
         public static void CopyToClipboard()
         {
             var sb = new System.Text.StringBuilder();
-            foreach (var log in logs)
+            foreach (var log in Snapshot())
             {
                 var countSuffix = log.Count > 1 ? $" (x{log.Count})" : "";
                 var timeRange = log.Count > 1

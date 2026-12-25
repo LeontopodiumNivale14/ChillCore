@@ -10,13 +10,13 @@ namespace ChillCore.Gui;
 public static partial class IceGui
 {
     /// <summary>
-    /// Drag-to-reorder rows in a table, moving the item live while you drag.
-    /// Usage:
-    ///  1. Begin() before the table
-    ///  2. NextRow() at the start of each row (first column)
-    ///  3. DrawButtonDummy(...) where the drag handle should be
-    ///  4. End() after the table
-    ///  Optional: SetRowColor(id) right after TableNextRow to highlight the dragged row.
+    /// Lets you drag rows in a table to reorder them, and the row moves while you're dragging it <br></br>
+    /// How to use it: <br></br>
+    ///  1. Begin() before the table <br></br>
+    ///  2. NextRow() at the start of each row (first column) <br></br>
+    ///  3. DrawButtonDummy(...) wherever you want the drag handle <br></br>
+    ///  4. End() after the table <br></br>
+    ///  Optional: SetRowColor(id) right after TableNextRow, if you want to highlight the row that's being dragged
     /// </summary>
     public class RealtimeDragDrop<T>(string dragDropId, Func<T, string> getUniqueId, bool smallButton = false)
     {
@@ -28,13 +28,13 @@ public static partial class IceGui
         private readonly Func<T, string> GetUniqueId = getUniqueId;
         private readonly bool Small = smallButton;
 
-        /// <summary>Step 1. Call before the table begins.</summary>
+        /// <summary>Step 1. Call this before the table starts</summary>
         public void Begin() => MoveCommands.Clear();
 
-        /// <summary>Step 2. Call at the beginning of each row (first column). Just stores the cursor.</summary>
+        /// <summary>Step 2. Call this at the start of each row (first column). All it does is save where the cursor is at</summary>
         public void NextRow() => InitialDragDropCurpos = ImGui.GetCursorPos();
 
-        /// <summary>Step 3. Call where you want the drag handle.</summary>
+        /// <summary>Step 3. Call this wherever you want the drag handle to be</summary>
         public void DrawButtonDummy(T item, IList<T> list, int targetPosition)
             => DrawButtonDummy(GetUniqueId(item), list, targetPosition);
 
@@ -56,7 +56,7 @@ public static partial class IceGui
 
         public uint HighlightColor => ImGui.GetColorU32(GradientColor.Get(IceColor.Green, IceColor.Green with { W = IceColor.Green.W / 4 }, 500));
 
-        /// <summary>Call after TableNextRow to color the row being moved. Returns whether it's the dragged row.</summary>
+        /// <summary>Colors the row that's being moved, so call it after TableNextRow. Returns true if it's the one being dragged</summary>
         public bool SetRowColor(string uniqueId, bool setColor = true)
         {
             if (CurrentDrag != uniqueId) return false;
@@ -121,8 +121,8 @@ public static partial class IceGui
             return uniqueId != null;
         }
 
-        /// <summary>Step 4. Call outside of the table.</summary>
-        /// <param name="numRows">How many lines tall your tallest row is.</param>
+        /// <summary>Step 4. Call this outside of the table</summary>
+        /// <param name="numRows">How many lines tall your tallest row is</param>
         public void End(int numRows = 1)
         {
             var cur = ImGui.GetCursorPos();
@@ -141,7 +141,7 @@ public static partial class IceGui
     }
 }
 
-/// <summary>String payload helpers for ImGui drag and drop.</summary>
+/// <summary>For when you need to pass a string along with ImGui's drag and drop</summary>
 public static unsafe class ImGuiDragDrop
 {
     public static void SetDragDropPayload(string type, string data, ImGuiCond cond = 0)
@@ -159,7 +159,7 @@ public static unsafe class ImGuiDragDrop
     }
 }
 
-/// <summary>Color that pulses between two colors over time.</summary>
+/// <summary>Color that pulses back and forth between two colors</summary>
 public static class GradientColor
 {
     public static Vector4 Get(Vector4 start, Vector4 end, int milliseconds = 1000)

@@ -9,12 +9,12 @@ using System.Runtime.CompilerServices;
 namespace ChillCore;
 
 // Ported subset of ECommons' GenericHelpers (MIT, NightmareXIV).
-// Kept in the root namespace so consumers can `global using static ChillCore.GenericHelpers;`.
+// Keeping this in the main namespace, that way you can just do `global using static ChillCore.GenericHelpers;`
 
 public static unsafe partial class GenericHelpers
 {
     #region Safe
-    /// <summary>Runs an action inside try/catch, logging the exception unless suppressed.</summary>
+    /// <summary>Runs something in a try/catch, and logs it if it breaks (unless you tell it not to)</summary>
     public static void Safe(Action action, bool suppressErrors = false)
     {
         try
@@ -63,7 +63,7 @@ public static unsafe partial class GenericHelpers
     public static bool IsReady(this ref AtkUnitBase addon)
         => addon.IsVisible && addon.UldManager.LoadedState == AtkLoadState.Loaded && addon.IsFullyLoaded();
 
-    /// <summary>Gets the first instance of an addon by name.</summary>
+    /// <summary>Gets the first addon it finds with that name</summary>
     public static bool TryGetAddonByName<T>(string addon, out T* addonPtr) where T : unmanaged
     {
         var a = Svc.GameGui.GetAddonByName(addon, 1);
@@ -76,7 +76,7 @@ public static unsafe partial class GenericHelpers
         return true;
     }
 
-    /// <summary>True when the screen isn't faded/loading.</summary>
+    /// <summary>True if the screen isn't faded out/loading</summary>
     public static bool IsScreenReady()
     {
         { if (TryGetAddonByName<AtkUnitBase>("NowLoading", out var addon) && addon->IsVisible) return false; }
@@ -88,7 +88,7 @@ public static unsafe partial class GenericHelpers
     #endregion
 
     #region Conditions
-    /// <summary>Common "occupied" conditions that block most interactions.</summary>
+    /// <summary>All the usual "you're busy" conditions that stop you from interacting with things</summary>
     public static bool IsOccupied()
     {
         var c = Svc.Condition;
@@ -138,7 +138,7 @@ public static unsafe partial class GenericHelpers
 
     public static bool IsNullOrEmpty(this string? s) => string.IsNullOrEmpty(s);
 
-    /// <summary>Opens a URL or file with the OS shell (e.g. a browser link).</summary>
+    /// <summary>Opens a url or a file, same as if you opened it from windows (ex: a link opens in your browser)</summary>
     public static void ShellStart(string s)
     {
         Safe(() => Process.Start(new ProcessStartInfo { FileName = s, UseShellExecute = true }),

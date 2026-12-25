@@ -28,9 +28,9 @@ public static unsafe class Player
     public static string? Name => Object?.Name.ToString();
     public static ulong CID => Svc.PlayerState.ContentId;
 
-    /// <remarks>Unsynced level.</remarks>
+    /// <remarks>This is your actual level, so NOT the synced one</remarks>
     public static int Level => Object?.Level ?? 0;
-    /// <remarks>Unsynced level.</remarks>
+    /// <remarks>This is your actual level, so NOT the synced one</remarks>
     public static int GetLevel(Job job) => Svc.PlayerState.GetClassJobLevel(job.GetGameData().Value);
 
     public static RowRef<World> HomeWorld => Object?.HomeWorld ?? default;
@@ -48,10 +48,10 @@ public static unsafe class Player
     public static bool Mounted => Svc.Condition[ConditionFlag.Mounted];
     public static bool Mounting => Svc.Condition[ConditionFlag.MountOrOrnamentTransition];
 
-    /// <summary>Territory allows mounts and the player owns at least one.</summary>
+    /// <summary>If you're allowed to mount here, and you have at least one mount</summary>
     public static bool CanMount => Territory.ValueNullable?.Mount == true && CSPlayerState.Instance()->NumOwnedMounts > 0;
 
-    /// <summary>Player can fly right now (mounted, in a flying-enabled zone).</summary>
+    /// <summary>If you can fly right now (you're on a mount, and the zone has flying unlocked)</summary>
     public static bool CanFly => Control.CanFly;
 
     public static float AnimationLock => ActionManager.Instance()->AnimationLock;

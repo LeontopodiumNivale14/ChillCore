@@ -4,9 +4,9 @@ using ChillCore.Services;
 namespace ChillCore.Schedulers;
 
 // Ported from ECommons (MIT, NightmareXIV).
-// Runs an action once on the framework thread, optionally after a delay. Disposes itself after running.
-// Ex: new TickScheduler(Load);          -> runs Load next framework tick
-//     new TickScheduler(DoThing, 2000); -> runs DoThing ~2s from now
+// Runs something once on the framework thread, w/ a delay if you want one. Gets rid of itself once it's done
+// Ex: new TickScheduler(Load);          -> runs Load on the next framework tick
+//     new TickScheduler(DoThing, 2000); -> runs DoThing in ~2s
 
 public sealed class TickScheduler : IDisposable
 {

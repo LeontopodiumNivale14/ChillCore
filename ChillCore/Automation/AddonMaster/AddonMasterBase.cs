@@ -5,14 +5,14 @@ namespace ChillCore.Automation;
 
 // Ported from ECommons (MIT, NightmareXIV).
 //
-// AddonMaster = a typed wrapper around an addon pointer with friendly methods (Yes(), Entries[i].Select(), etc.)
-// To add one:
-//  - Inherit AddonMasterBase<TAddonStruct> (or AddonMasterBase for plain AtkUnitBase)
-//  - Name the class exactly like the addon, so TryGetAddonMaster<T>() can find it by name
-//  - Nest it inside `partial class AddonMaster`
-//  - Implement both the nint and void* constructors
+// AddonMaster = makes working with an addon a lot nicer. Instead of messing with the pointer, you just get things like Yes(), Entries[i].Select(), etc.
+// If you want to add one:
+//  - Inherit AddonMasterBase<TAddonStruct> (or just AddonMasterBase if it's a plain AtkUnitBase)
+//  - Name the class EXACTLY like the addon, that's how TryGetAddonMaster<T>() is finding it
+//  - Needs to be inside of `partial class AddonMaster`
+//  - Needs both the nint and the void* constructors
 
-/// <summary>Container for all the AddonMaster implementations. Use <c>AddonMaster.SelectYesno</c>, etc.</summary>
+/// <summary>Where all of the AddonMasters live. Just use <c>AddonMaster.SelectYesno</c>, etc.</summary>
 public partial class AddonMaster
 {
     private AddonMaster() { }
@@ -23,14 +23,14 @@ public abstract unsafe class AddonMasterBase<T> : IAddonMasterBase where T : unm
     protected AddonMasterBase(nint addon) => Addon = (T*)addon;
     protected AddonMasterBase(void* addon) => Addon = (T*)addon;
 
-    /// <summary>User-friendly description, for use in plugin settings, etc.</summary>
+    /// <summary>Description that a person can actually read, in case you want to show it in your settings and such</summary>
     public abstract string AddonDescription { get; }
     public T* Addon { get; }
     public AtkUnitBase* Base => (AtkUnitBase*)Addon;
     public bool IsVisible => Base->IsVisible;
     public bool IsAddonReady => GenericHelpers.IsAddonReady(Base);
 
-    /// <summary>True when this addon currently owns keyboard/controller focus.</summary>
+    /// <summary>True if this addon is the one that keyboard/controller is currently on</summary>
     public bool HasFocus
     {
         get

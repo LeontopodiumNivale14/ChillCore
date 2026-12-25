@@ -10,8 +10,8 @@ using ChillCore.Services;
 namespace ChillCore;
 
 /// <summary>
-/// Entry point for ChillCore. Call <see cref="Init"/> first thing in your plugin's constructor
-/// and <see cref="Dispose"/> at the end of your plugin's Dispose().
+/// Where everything starts. Call <see cref="Init"/> first thing in your plugin's constructor, <br></br>
+/// and then <see cref="Dispose"/> at the end of your plugin's Dispose()
 /// </summary>
 public static class ChillCoreMain
 {
@@ -21,19 +21,20 @@ public static class ChillCoreMain
     }
 
     /// <summary>
-    /// Cleans up everything ChillCore registered on your behalf:
-    /// task managers, IPC, hooks, shared data, commands, cached icons, plugin monitoring.
+    /// Cleans up everything that ChillCore was handling for you: <br></br>
+    /// task managers, IPC, hooks, shared data, commands, saving, icons, and keeping an eye on the plugin list
     /// </summary>
     public static void Dispose()
     {
-        // Stop anything that might still run on the next tick first.
+        // Need to stop these first, since they could still try to run on the next tick
         GenericHelpers.Safe(TaskManager.DisposeAll);
         GenericHelpers.Safe(IceIPC.Dispose);
         GenericHelpers.Safe(IceHookCommon.DisposeAll);
         GenericHelpers.Safe(IceSharedData.Dispose);
         GenericHelpers.Safe(IceCmd.RemoveAll);
         GenericHelpers.Safe(DalamudReflector.Dispose);
-        GenericHelpers.Safe(IceConfig.Dispose);
+        GenericHelpers.Safe(IceConfig.Dispose); // in case a save was still waiting to go through
+        GenericHelpers.Safe(IceUi.Dispose);
         GenericHelpers.Safe(GameIcons.ClearAll);
     }
 }

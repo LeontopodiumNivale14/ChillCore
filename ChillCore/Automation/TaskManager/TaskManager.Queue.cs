@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace ChillCore.Automation;
 
-// Enqueue (end of queue), Insert (front of queue), delays, and stacks.
+// Everything that gets things into the queue. Enqueue (goes to the back), Insert (goes to the front), delays, and stacks
 
 public partial class TaskManager
 {
@@ -17,7 +17,7 @@ public partial class TaskManager
 
     public void EnqueueTask(TaskManagerTask task) => EnqueueMulti(task);
 
-    /// <summary>Adds tasks to the end of the queue, in order.</summary>
+    /// <summary>Adds tasks to the end of the queue, in the order you gave them</summary>
     public void EnqueueMulti(params TaskManagerTask?[] tasks)
     {
         foreach (var task in tasks)
@@ -31,7 +31,7 @@ public partial class TaskManager
     #endregion
 
     #region Insert
-    // Note: Insert puts a single task at the front. To insert several in order, use InsertMulti.
+    // Insert just puts ONE task at the front. If you want to throw a couple in and have them stay in order, use InsertMulti
     public void Insert(Func<bool?> func, string taskName, TaskManagerConfiguration? configuration = null) => InsertTask(new(func, taskName, configuration));
     public void Insert(Func<bool?> func, TaskManagerConfiguration? configuration = null) => InsertTask(new(func, configuration));
     public void Insert(Func<bool> func, string taskName, TaskManagerConfiguration? configuration = null) => InsertTask(new(func, taskName, configuration));
@@ -41,7 +41,7 @@ public partial class TaskManager
 
     public void InsertTask(TaskManagerTask task) => InsertMulti(task);
 
-    /// <summary>Adds tasks to the front of the queue, preserving their order.</summary>
+    /// <summary>Adds tasks to the front of the queue, and keeps them in the same order</summary>
     public void InsertMulti(params TaskManagerTask?[] tasks)
     {
         for (var i = tasks.Length - 1; i >= 0; i--)
@@ -56,15 +56,15 @@ public partial class TaskManager
     #endregion
 
     #region Delay
-    /// <summary>Queues a wait. <paramref name="isFrame"/> = measure in frames instead of ms.</summary>
+    /// <summary>Adds a wait to the queue. <paramref name="isFrame"/> => counts in frames instead of ms</summary>
     public void EnqueueDelay(int ms, bool isFrame = false, TaskManagerConfiguration? configuration = null)
         => EnqueueTask(isFrame ? new FrameDelayTask(ms, configuration) : new DelayTask(ms, configuration));
 
-    /// <summary>Puts a wait at the front of the queue.</summary>
+    /// <summary>Same thing, but the wait goes to the front of the queue</summary>
     public void InsertDelay(int ms, bool isFrame = false, TaskManagerConfiguration? configuration = null)
         => InsertTask(isFrame ? new FrameDelayTask(ms, configuration) : new DelayTask(ms, configuration));
 
-    /// <summary>Same as <see cref="EnqueueDelay"/>. Here so code from ECommons' legacy task manager keeps compiling.</summary>
+    /// <summary>Same as <see cref="EnqueueDelay"/>. Only here so anything that was using the old ECommons task manager still compiles</summary>
     public void DelayNext(string _, int ms, bool isFrame = false) => EnqueueDelay(ms, isFrame);
     /// <inheritdoc cref="DelayNext(string, int, bool)"/>
     public void DelayNext(int ms, bool isFrame = false) => EnqueueDelay(ms, isFrame);
@@ -77,13 +77,13 @@ public partial class TaskManager
     }
 
     /// <summary>
-    /// Temporary task buckets. While inside <see cref="EnqueueStack(string?, Action)"/> / <see cref="InsertStack(string?, Action)"/>,
-    /// Enqueue/Insert go into the stack, which is then added to the real queue as one block.
+    /// Temporary spot to hold tasks. While you're inside of <see cref="EnqueueStack(string?, Action)"/> / <see cref="InsertStack(string?, Action)"/>, <br></br>
+    /// anything you Enqueue/Insert goes in here first, and then it all gets added to the actual queue at once
     /// </summary>
     public List<StackDetails> Stack { get; } = [];
     public bool IsStackActive => Stack.Count > 0;
 
-    /// <summary>Runs <paramref name="executeAction"/>, collecting every task it queues, then enqueues them all at the end.</summary>
+    /// <summary>Runs <paramref name="executeAction"/>, grabs every task that it queues up, then adds all of them to the end</summary>
     public void EnqueueStack(Action executeAction) => EnqueueStack(null, executeAction);
     public void EnqueueStack(string? name, Action executeAction)
     {
@@ -91,7 +91,7 @@ public partial class TaskManager
             EnqueueMulti([.. stack]);
     }
 
-    /// <summary>Runs <paramref name="executeAction"/>, collecting every task it queues, then inserts them all at the front.</summary>
+    /// <summary>Runs <paramref name="executeAction"/>, grabs every task that it queues up, then puts all of them at the front</summary>
     public void InsertStack(Action executeAction) => InsertStack(null, executeAction);
     public void InsertStack(string? name, Action executeAction)
     {

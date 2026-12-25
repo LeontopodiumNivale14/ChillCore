@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <!--
-    ChillCore is a shared library, not a plugin. Consuming plugins add it as a git submodule and reference it with:
+    This is a library and NOT a plugin. To use it, add it to your plugin as a git submodule, then reference it with:
       <ProjectReference Include="..\ChillCore\ChillCore\ChillCore.csproj" />
-    then call ChillCoreMain.Init(pluginInterface) in their constructor and ChillCoreMain.Dispose() in Dispose().
+    After that, call ChillCoreMain.Init(pluginInterface) in your constructor and ChillCoreMain.Dispose() in your Dispose()
   -->
   <PropertyGroup>
     <Version>0.0.1.0</Version>
     <RootNamespace>ChillCore</RootNamespace>
     <AssemblyName>ChillCore</AssemblyName>
-    <!-- Library: don't produce a plugin manifest/zip -->
+    <!-- It's a library, so no need to make the plugin manifest/zip -->
     <Use_DalamudPackager>false</Use_DalamudPackager>
   </PropertyGroup>
 

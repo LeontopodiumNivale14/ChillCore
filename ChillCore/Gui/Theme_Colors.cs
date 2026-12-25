@@ -1,12 +1,19 @@
+using Dalamud.Interface.Colors;
+using Dalamud.Interface.Utility.Raii;
+
 namespace ChillCore.Gui;
 
 public static class Theme_Colors
 {
     /// <summary>
-    /// Whether helpers that support it should draw with the ice palette instead of the default ImGui style.
-    /// Set this from the plugin's config (e.g. every frame or when the setting changes).
+    /// If things should be using my ice colors, or just the normal ImGui style <br></br>
+    /// Uses whichever config you gave to <see cref="IceUi.Init"/>
     /// </summary>
-    public static bool UseIceTheme { get; set; } = true;
+    public static bool UseIceTheme
+    {
+        get => IceUi.Config.UseIceTheme;
+        set => IceUi.Config.UseIceTheme = value;
+    }
 
     // ---- Base palette ----
     public static readonly Vector4 IceBlue = new Vector4(0.7f, 0.85f, 1.0f, 1.0f);
@@ -19,11 +26,11 @@ public static class Theme_Colors
 
     // Helpers to make the colors fit in with the rest of the base colors from above ^
 
-    private static Vector4 WithAlpha(Vector4 c, float alpha)
+    internal static Vector4 WithAlpha(Vector4 c, float alpha)
         => new Vector4(c.X, c.Y, c.Z, alpha);
 
-    // Relative lighten (percentage of remaining headroom to white) —
-    // scales sanely whether the base is dark or already fairly light
+    // Makes a color lighter, based on how far it is from being white
+    // That way it looks right no matter if the color was dark or already pretty light
     private static Vector4 LightenRel(Vector4 c, float t)
         => new Vector4(
             c.X + (1.0f - c.X) * t,
@@ -31,8 +38,8 @@ public static class Theme_Colors
             c.Z + (1.0f - c.Z) * t,
             c.W);
 
-    // Standard interaction ramp: same t-values everywhere, so any
-    // base color hovers/actives with the same *relative* punch
+    // How much lighter things get when you hover/click on them. Using the same numbers everywhere,
+    // that way every color changes by about the same amount
     private const float HoverT = 0.15f;
     private const float ActiveT = 0.28f;
 
@@ -42,9 +49,9 @@ public static class Theme_Colors
     // Sidebar Accent (specifically for the table cell)
     public static readonly Vector4 SidebarAccent = IceBlue;
 
-    // On/active indicator accent — reuses the same swap pattern as SidebarAccent
+    // Color for when something is on/active. Works the same way that SidebarAccent does
     public static readonly Vector4 OnAccent = FrostWhite;
-    public static readonly Vector4 OnAccentSubtle = LightenRel(DarkIceBlue, 0.45f); // brighter ice-blue, not a clashing hue
+    public static readonly Vector4 OnAccentSubtle = LightenRel(DarkIceBlue, 0.45f); // brighter ice blue, that way it doesn't clash with everything else
 
     // Buttons
     public static readonly Vector4 ButtonBg = DarkIceBlue;
@@ -66,9 +73,80 @@ public static class Theme_Colors
     public static readonly Vector4 PopupBg = WithAlpha(DarkSlate, 1.0f);
     public static readonly Vector4 PopupBorder = WithAlpha(DarkIceBlue, 0.9f);
 
-    // ---- Themed text helpers ----
+    // ---- Accents (ice blue if the theme is on, otherwise Dalamud gold) ----
 
-    /// <summary>Full-width filled header bar with centered text.</summary>
+    /// <summary>Accent color for whichever sidebar tab is selected</summary>
+    public static Vector4 Accent => UseIceTheme ? SidebarAccent : ImGuiColors.ParsedGold;
+
+    /// <summary>Border color for toggles that are on</summary>
+    public static Vector4 OnBorder => UseIceTheme ? OnAccentSubtle : ImGuiColors.ParsedGold;
+
+    // ---- Actually applying the theme ----
+
+    /// <summary>
+    /// Applies the Ice theme (colors + rounded frames) to everything until it's disposed <br></br>
+    /// Returns null if the theme is off, so can always just do <c>using var theme = Theme_Colors.PushIceTheme();</c> and not worry about it
+    /// </summary>
+    public static IDisposable? PushIceTheme()
+    {
+        if (!UseIceTheme)
+            return null;
+
+        var colors = ImRaii.PushColor(ImGuiCol.ChildBg, ChildBg)
+            .Push(ImGuiCol.WindowBg, DarkSlate)
+            .Push(ImGuiCol.Header, HeaderBg)
+            .Push(ImGuiCol.HeaderHovered, HeaderHovered)
+            .Push(ImGuiCol.HeaderActive, HeaderActive)
+            .Push(ImGuiCol.Button, ButtonBg)
+            .Push(ImGuiCol.ButtonHovered, ButtonHovered)
+            .Push(ImGuiCol.ButtonActive, ButtonActive)
+            .Push(ImGuiCol.FrameBg, FrameBg)
+            .Push(ImGuiCol.FrameBgHovered, FrameBgHovered)
+            .Push(ImGuiCol.FrameBgActive, FrameBgActive)
+            .Push(ImGuiCol.CheckMark, IceBlue)
+            .Push(ImGuiCol.Text, FrostWhite)
+            .Push(ImGuiCol.PopupBg, PopupBg);
+
+        var style = ImRaii.PushStyle(ImGuiStyleVar.FrameRounding, 4.0f);
+        return new ThemeScope(colors, style);
+    }
+
+    /// <summary>
+    /// Ice colors, but for the window itself (background, title bar, border, resize grip) <br></br>
+    /// Begin() is what reads these, so it needs to be pushed in PreDraw and then disposed in PostDraw. <br></br>
+    /// If you do it inside of Draw() it's already too late, and only the stuff in the window gets it. Also null if the theme is off
+    /// </summary>
+    public static IDisposable? PushIceWindowChrome()
+    {
+        if (!UseIceTheme)
+            return null;
+
+        return ImRaii.PushColor(ImGuiCol.WindowBg, DarkSlate)
+            .Push(ImGuiCol.TitleBg, DeepIceBlue)
+            .Push(ImGuiCol.TitleBgActive, DarkIceBlue)
+            .Push(ImGuiCol.TitleBgCollapsed, DeepIceBlue)
+            .Push(ImGuiCol.Border, PopupBorder)
+            .Push(ImGuiCol.ResizeGrip, WithAlpha(DarkIceBlue, 0.4f))
+            .Push(ImGuiCol.ResizeGripHovered, WithAlpha(ButtonHovered, 0.7f))
+            .Push(ImGuiCol.ResizeGripActive, ButtonActive);
+    }
+
+    /// <summary>JUST the child window background. Null if the theme is off</summary>
+    public static IDisposable? PushChildBg()
+        => UseIceTheme ? ImRaii.PushColor(ImGuiCol.ChildBg, ChildBg) : null;
+
+    private sealed class ThemeScope(IDisposable colors, IDisposable style) : IDisposable
+    {
+        public void Dispose()
+        {
+            style.Dispose();
+            colors.Dispose();
+        }
+    }
+
+    // ---- Text with the theme on it ----
+
+    /// <summary>Header bar that's filled in + goes the full width, with the text centered</summary>
     public static void CustomHeader(string text, float width, float height = 30f)
     {
         var cursorPos = ImGui.GetCursorPos();
@@ -83,12 +161,12 @@ public static class Theme_Colors
         var textColor = UseIceTheme ? ImGui.GetColorU32(FrostWhite) : ImGui.GetColorU32(ImGuiCol.Text);
         drawList.AddText(textPos, textColor, text);
 
-        // Move cursor past the header and reserve horizontal space
+        // Moving the cursor past the header + holding the space for it
         ImGui.SetCursorPos(new Vector2(cursorPos.X, cursorPos.Y + height));
         ImGui.Dummy(new Vector2(width, 0));
     }
 
-    /// <summary>Text in the accent colour when the ice theme is on, normal text colour otherwise.</summary>
+    /// <summary>Text in the accent color if the ice theme is on, otherwise it's just the normal text color</summary>
     public static void HeaderText(string text)
     {
         var color = UseIceTheme ? IceBlue : ImGui.GetStyle().Colors[(int)ImGuiCol.Text];

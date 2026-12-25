@@ -6,20 +6,20 @@ using System.Diagnostics.CodeAnalysis;
 namespace ChillCore.IPC;
 
 // Ported from ECommons (MIT, NightmareXIV).
-// Wrapper over Dalamud's shared data (data shared between plugins by name).
-//  - Caches what you've grabbed, so calling TryGet every frame is fine
-//  - Relinquishes everything on ChillCoreMain.Dispose unless you asked to keep it
+// For using Dalamud's shared data (things that plugins share with each other by name)
+//  - Holds onto what you've already grabbed, so you can call TryGet every frame and it's fine
+//  - Lets go of everything on ChillCoreMain.Dispose, unless you told it to keep it
 // Ex: IceSharedData.TryGet<HashSet<string>>("YesAlready.StopRequests", out var set)
 
 public enum CreationMode
 {
-    /// <summary>Only read existing data. Released on dispose.</summary>
+    /// <summary>Only reads what's already there. Lets go of it on dispose</summary>
     ReadOnly,
-    /// <summary>Create if missing. Kept alive after dispose.</summary>
+    /// <summary>Makes it if it's not there. Keeps it around after dispose</summary>
     CreateAndKeep,
-    /// <summary>Create if missing. Released on dispose.</summary>
+    /// <summary>Makes it if it's not there. Lets go of it on dispose</summary>
     CreateAndRelinquish,
-    /// <summary>Only read existing data. Kept alive after dispose.</summary>
+    /// <summary>Only reads what's already there. Keeps it around after dispose</summary>
     ReadAndKeep,
 }
 
@@ -30,8 +30,8 @@ public static class IceSharedData
     private static readonly HashSet<string> Keep = [];
     private static readonly Dictionary<string, object> Cache = [];
 
-    /// <summary>Gets existing shared data (or creates it, depending on <paramref name="mode"/>).</summary>
-    /// <typeparam name="T">Reference type only, and only .NET/Dalamud types (not your own classes).</typeparam>
+    /// <summary>Gets the shared data (or makes it, depends on what <paramref name="mode"/> you use)</summary>
+    /// <typeparam name="T">Needs to be a class, and ONLY one from .NET/Dalamud (so not one that you made)</typeparam>
     public static bool TryGet<T>(string name, [NotNullWhen(true)] out T? data, CreationMode mode = CreationMode.ReadOnly, T? defaultValue = null) where T : class
     {
         if (Cache.TryGetValue(name, out var cached))
@@ -67,7 +67,7 @@ public static class IceSharedData
     public static T GetOrCreate<T>(string name, T? defaultValue = null) where T : class
         => Get(name, CreationMode.CreateAndRelinquish, defaultValue);
 
-    /// <summary>Like <see cref="TryGet{T}"/> but throws <see cref="SharedDataNotReadyException"/> if it isn't there.</summary>
+    /// <summary>Same as <see cref="TryGet{T}"/>, but throws a <see cref="SharedDataNotReadyException"/> if it's not there</summary>
     public static T Get<T>(string name, CreationMode mode = CreationMode.ReadOnly, T? defaultValue = null) where T : class
         => TryGet(name, out var data, mode, defaultValue) ? data : throw new SharedDataNotReadyException(name);
 
