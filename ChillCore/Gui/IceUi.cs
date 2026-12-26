@@ -4,7 +4,7 @@ namespace ChillCore.Gui;
 
 /// <summary>
 /// All the ui options that ChillCore uses. Just need to throw this on your config class: <c>public partial class Config : IIceUiConfig</c> <br></br>
-/// The names are the same as what ChilledLeves / Gather &amp; Chill already save, so nobody is losing their current settings
+/// The names are the same as what ChilledLeves / Gather & Chill already save, so nobody is losing their current settings
 /// </summary>
 public interface IIceUiConfig
 {
