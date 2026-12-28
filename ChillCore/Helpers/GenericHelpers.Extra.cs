@@ -2,9 +2,11 @@ using ChillCore.Automation;
 using ChillCore.Services;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Game.Text.SeStringHandling;
+using Dalamud.Game.Text.SeStringHandling.Payloads;
 using FFXIVClientStructs.FFXIV.Client.System.String;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using System.Collections.Generic;
+using System.Text;
 
 namespace ChillCore;
 
@@ -39,6 +41,22 @@ public static unsafe partial class GenericHelpers
 
     public static SeString ReadSeString(Utf8String* utf8String)
         => utf8String != null ? SeString.Parse(utf8String->AsSpan()) : string.Empty;
+
+    /// <summary>Just the text, without the colors/icons/etc. mixed in with it. Keeps the non-breaking spaces, which <see cref="SeString.TextValue"/> drops</summary>
+    public static string GetText(this SeString seString)
+    {
+        var sb = new StringBuilder();
+        foreach (var payload in seString.Payloads)
+        {
+            if (payload is TextPayload text)
+                sb.Append(text.Text);
+            else if (payload is AutoTranslatePayload autoTranslate)
+                sb.Append(autoTranslate.Text);
+            else if (payload.Type == PayloadType.Unknown && payload.Encode().SequenceEqual<byte>([0x02, 0x1D, 0x01, 0x03]))
+                sb.Append(' ');
+        }
+        return sb.ToString();
+    }
     #endregion
 
     #region Objects

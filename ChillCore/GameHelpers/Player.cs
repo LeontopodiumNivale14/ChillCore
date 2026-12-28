@@ -32,6 +32,8 @@ public static unsafe class Player
     public static int Level => Object?.Level ?? 0;
     /// <remarks>This is your actual level, so NOT the synced one</remarks>
     public static int GetLevel(Job job) => Svc.PlayerState.GetClassJobLevel(job.GetGameData().Value);
+    /// <summary>Highest level that your account can get to (so whichever expansion you own)</summary>
+    public static int MaxLevel => CSPlayerState.Instance()->MaxLevel;
 
     public static RowRef<World> HomeWorld => Object?.HomeWorld ?? default;
     public static RowRef<World> CurrentWorld => Object?.CurrentWorld ?? default;
@@ -58,6 +60,15 @@ public static unsafe class Player
     public static bool IsAnimationLocked => AnimationLock > 0;
     public static bool IsCasting => Object?.IsCasting ?? false;
     public static bool IsDead => Svc.Condition[ConditionFlag.Unconscious];
+
+    /// <summary>Doing literally anything (occupied, casting, moving, in combat, zoning, etc.)</summary>
+    public static bool IsBusy
+        => GenericHelpers.IsOccupied()
+        || IsCasting
+        || IsMoving
+        || IsAnimationLocked
+        || Svc.Condition[ConditionFlag.InCombat]
+        || GameMain.Instance()->TerritoryLoadState != 2;
 
     public static float DistanceTo(Vector3 other) => Vector3.Distance(Position, other);
     public static float DistanceTo(Vector2 other) => Vector2.Distance(new Vector2(Position.X, Position.Z), other);
