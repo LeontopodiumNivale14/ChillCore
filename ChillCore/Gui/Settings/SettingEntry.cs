@@ -1,17 +1,21 @@
+using System.Collections.Generic;
+
 namespace ChillCore.Gui.Settings;
 
-/// <summary>One row on the <see cref="SettingsPanel"/> that you can search for</summary>
-public sealed class SettingEntry
+/// <summary>One row on the <see cref="SettingsPages"/> (or the older <see cref="SettingsPanel"/>) that you can search for</summary>
+public sealed partial class SettingEntry
 {
     public required string Label { get; init; }
-    /// <summary>Anything with the same category goes under the same header</summary>
-    public required string Category { get; init; }
+    /// <summary>Only for <see cref="SettingsPanel"/>, anything with the same category goes under the same header. On <see cref="SettingsPages"/> it goes by the group that you put it in</summary>
+    public string Category { get; init; } = "";
+    /// <summary>What it does, shows up next to the setting. You can search for this too</summary>
+    public string Description { get; init; } = "";
     /// <summary>Extra words that should make this pop up in the search</summary>
     public string[] Keywords { get; init; } = [];
     public required Action Draw { get; init; }
 
     // Only making this lowercase once, that way it's not redoing it every time you search
-    internal string SearchHaystack => _haystack ??= string.Join(' ', [Label, Category, .. Keywords]).ToLowerInvariant();
+    internal string SearchHaystack => _haystack ??= string.Join(' ', [Label, Category, Description, .. Keywords]).ToLowerInvariant();
     private string? _haystack;
 
     /// <summary>
